@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Return on Power Calculator | Blue Lamb Ventures</title>
+<link rel="icon" href="assets/blv-lamb-64.png">
+<meta name="description" content="Interactive calculator for the Social Return on Power (SRP), the hybrid impact metric proposed in the Blue Lamb Ventures California Housing Ecosystem Report 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Blue Lamb Ventures · Social Return on Power calculator
+   From the California Housing Ecosystem Report 2026, chapter 5 (Pillar III · Sectoral data).
+   SRP = (L + V + A) / I × P,  V = households × annual benefit ÷ unplanned exit rate,  P = ∛(C × E × D)
+   Chart colors are validated (dataviz validator, light on #fff and dark on #0f2d52):
+   V household value / L capital leveraged / A avoided costs. */
+:root{color-scheme:light dark;--navy:#184678;--teal:#31A1C2;--cream:#FFF6E9;
+ --bg:light-dark(#FFF6E9,#0b2442);--surface:light-dark(#ffffff,#0f2d52);--ink:light-dark(#184678,#FFF6E9);--soft:light-dark(#44617f,#bccfec);
+ --line:light-dark(#d9e3f1,#2a4f7a);--grid:light-dark(#e8eef7,#1d406a);
+ --sV:light-dark(#2a5fa0,#709EDA);--sL:light-dark(#6D8C2E,#8aab3c);--sA:light-dark(#2490b0,#2f9fc0);
+ --mark:light-dark(#184678,#FFF6E9);--accent:light-dark(#1f6f8c,#31A1C2)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+header.brand{background:var(--navy);color:var(--cream)}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(4vw,16px)}
+header.brand .wrap{display:flex;align-items:center;gap:12px;padding-block:12px}
+header.brand img{width:44px;height:auto}
+header.brand a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:12px}
+.wordmark{font:800 21px/1 Fraunces,Georgia,serif}
+.tag{font-size:13px;opacity:.85;margin-left:auto}
+.hero{padding-block:clamp(28px,5vw,56px) 20px}
+.hero .kick{font-size:13px;color:var(--soft);font-weight:500;margin-bottom:6px}
+.hero h1{font-size:clamp(32px,4.6vw,50px)}
+.hero p{max-width:760px;color:var(--soft);margin:0 0 10px}
+.formula{display:inline-flex;flex-wrap:wrap;gap:6px 22px;font:500 15px "Space Grotesk",sans-serif;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin-top:6px}
+.synth{display:inline-block;font:600 11px Inter,sans-serif;letter-spacing:.05em;background:light-dark(#fdeccf,#4a3a12);color:light-dark(#6b4a00,#ffe2a1);border-radius:6px;padding:3px 8px;margin-left:6px;vertical-align:2px}
+.grid{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:22px;align-items:start;padding-bottom:28px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.panel h2{font-size:20px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.presets button{font:600 12.5px Inter,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 12px;cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font:600 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin-bottom:6px}
+.f{display:grid;grid-template-columns:1fr 150px;gap:4px 10px;align-items:center;margin-bottom:8px}
+.f label{font-size:14px}
+.f small{grid-column:1/-1;color:var(--soft);font-size:12px;margin-top:-4px}
+.f input[type=number]{width:100%;font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right}
+.sl{display:grid;grid-template-columns:22px 1fr 44px;gap:8px;align-items:center;margin-bottom:2px}
+.sl b{font:600 15px "Space Grotesk",sans-serif}
+.sl output{text-align:right;font-weight:600}
+.sl input{width:100%;accent-color:var(--accent)}
+.rub{font-size:12px;color:var(--soft);margin:0 0 10px 30px}
+.vcalc{font-size:13px;color:var(--soft);margin:-2px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile .k{font-size:13px;color:var(--soft)}
+.tile .v{font:600 30px/1.1 "Space Grotesk",sans-serif;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12px;color:var(--soft)}
+.tile.main{border-top:4px solid var(--teal)}
+.tile.main .v{font-size:38px}
+.verdict{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 16px;margin-bottom:18px}
+.verdict p{margin:0}
+.chart{margin-bottom:18px}
+.chart h3{font-size:16px;margin-bottom:2px}
+.chart .sub{font-size:13px;color:var(--soft);margin:0 0 8px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0 0 6px;padding:0;list-style:none}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:12px Inter,sans-serif;fill:var(--soft)}
+svg .val{fill:var(--ink);font-weight:600}
+.hit:hover+.ring,.hit:hover~.hl{opacity:1}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 8px 24px rgba(24,70,120,.18);opacity:0;transition:opacity .12s;max-width:260px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--soft);font-weight:600}
+details summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:8px}
+.method{padding-block:8px 36px}
+.method .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.method p,.method li{font-size:14px;color:var(--soft)}
+.method h3{font-size:16px}
+footer{background:var(--navy);color:var(--cream);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:22px}
+footer strong{font:800 17px Fraunces,Georgia,serif}
+footer img{width:40px;height:auto}
+footer .disc{flex-basis:100%;font-size:12px;opacity:.8;margin:0}
+footer a{color:var(--cream)}
+</style>
+</head>
+<body>
+<header class="brand"><div class="wrap"><a href="./"><img src="assets/blv-lamb-64-light.png" alt="Blue Lamb Ventures lamb logo"><span class="wordmark">Blue Lamb Ventures</span></a><span class="tag">Technology • Capital • Community</span></div></header>
+
+<section class="wrap hero">
+ <div class="kick">California Housing Ecosystem Report 2026 · Pillar III · Sectoral data</div>
+ <h1>Social Return on Power calculator</h1>
+ <p>Community lenders usually report leverage: every $1 invested brings in $4 of other capital. That counts dollars, not whether households stay housed or communities gain power. The <b>Social Return on Power</b> adds lifetime household value and avoided public costs, then discounts the result by how fully a program combines flexible capital, community engagement and sectoral data.</p>
+ <div class="formula"><span>SRP = (L + V + A) ÷ I × P</span><span>V = households × annual benefit ÷ exit rate</span><span>P = ∛(C × E × D)</span></div>
+ <p class="note" style="margin-top:10px;font-size:13px">A proposed metric, still being tested, not a finished standard. Example programs are <span class="synth">SYNTHETIC / ILLUSTRATIVE DATA</span></p>
+</section>
+
+<div class="wrap grid">
+ <form class="panel" id="form" autocomplete="off" onsubmit="return false">
+  <h2>Inputs</h2>
+  <div class="presets" role="group" aria-label="Example programs" id="presets"></div>
+
+  <fieldset><legend>Capital</legend>
+   <div class="f"><label for="I">I · Catalytic investment ($)</label><input id="I" type="number" min="1" step="50000"><small>Public and philanthropic dollars put in</small></div>
+   <div class="f"><label for="L">L · Capital leveraged ($)</label><input id="L" type="number" min="0" step="50000"><small>Private, public and bank capital it brings in</small></div>
+  </fieldset>
+  <fieldset><legend>Households</legend>
+   <div class="f"><label for="H">Households stably housed</label><input id="H" type="number" min="0" step="1"></div>
+   <div class="f"><label for="B">Annual benefit per household ($)</label><input id="B" type="number" min="0" step="250"></div>
+   <div class="f"><label for="X">Unplanned exit rate (% a year)</label><input id="X" type="number" min="0.5" max="100" step="0.5"><small>Evictions, displacement or returns to homelessness</small></div>
+   <p class="vcalc" id="vcalc"></p>
+  </fieldset>
+  <fieldset><legend>Public costs</legend>
+   <div class="f"><label for="A">A · Avoided public costs ($)</label><input id="A" type="number" min="0" step="50000"><small>Shelter, emergency room, justice system and displacement costs prevented</small></div>
+  </fieldset>
+  <fieldset><legend>Power factor levers (0 to 1)</legend>
+   <div class="sl"><b>C</b><input id="C" type="range" min="0" max="1" step="0.05" aria-label="Flexible capital score"><output for="C" id="Co"></output></div>
+   <p class="rub">Flexible capital: share that is patient or unrestricted, and speed of deployment</p>
+   <div class="sl"><b>E</b><input id="E" type="range" min="0" max="1" step="0.05" aria-label="Community engagement score"><output for="E" id="Eo"></output></div>
+   <p class="rub">Community engagement: from consultation, to paid roles, to decision-making power</p>
+   <div class="sl"><b>D</b><input id="D" type="range" min="0" max="1" step="0.05" aria-label="Sectoral data score"><output for="D" id="Do"></output></div>
+   <p class="rub">Sectoral data: from none, to shared, standardized and privacy-protected</p>
+  </fieldset>
+  <fieldset><legend>Stability test</legend>
+   <div class="sl"><b>F</b><input id="F" type="range" min="0" max="100" step="5" aria-label="Federal dependence ratio"><output for="F" id="Fo"></output></div>
+   <p class="rub">Federal dependence ratio: share of the capital that would stop if federal funds paused. Lower is more resilient.</p>
+  </fieldset>
+ </form>
+
+ <div>
+  <div class="tiles" aria-live="polite">
+   <div class="tile main"><div class="k">Social Return on Power</div><div class="v" id="tSRP"></div><div class="s">per $1 of catalytic investment</div></div>
+   <div class="tile"><div class="k">Raw return</div><div class="v" id="tRaw"></div><div class="s">(L + V + A) ÷ I</div></div>
+   <div class="tile"><div class="k">Power factor P</div><div class="v" id="tP"></div><div class="s">∛(C × E × D)</div></div>
+   <div class="tile"><div class="k">Leverage lens</div><div class="v" id="tLev"></div><div class="s">L ÷ I, the usual CDFI report</div></div>
+   <div class="tile"><div class="k">Federal dependence</div><div class="v" id="tF"></div><div class="s">would stop if federal funds paused</div></div>
+  </div>
+  <div class="verdict"><p id="verdict"></p></div>
+
+  <div class="panel chart">
+   <h3>Where the return comes from</h3>
+   <p class="sub">Value created per $1 of catalytic investment, before the power factor, and the SRP that remains after it</p>
+   <ul class="key"><li><i style="background:var(--sV)"></i>V · Lifetime household value</li><li><i style="background:var(--sL)"></i>L · Capital leveraged</li><li><i style="background:var(--sA)"></i>A · Avoided public costs</li></ul>
+   <svg id="stack" viewBox="0 0 640 150" role="img" aria-label="Stacked bar of the raw return by component, with the SRP marked"></svg>
+  </div>
+
+  <div class="panel chart">
+   <h3>Same dollars, different power</h3>
+   <p class="sub">Raw return (ring) against SRP (dot) for each example program and yours. The gap is what a missing lever costs.</p>
+   <ul class="key"><li><i style="border:2px solid var(--mark);border-radius:50%;background:transparent"></i>Raw return</li><li><i style="background:var(--mark);border-radius:50%"></i>Social Return on Power</li><li><i style="background:var(--soft);height:2px;width:18px;border-radius:0;vertical-align:3px"></i>3× venture benchmark</li></ul>
+   <svg id="compare" viewBox="0 0 640 230" role="img" aria-label="Dot plot comparing raw return and SRP across programs"></svg>
+   <details><summary>Show as a table</summary><table id="tbl"></table></details>
+  </div>
+ </div>
+</div>
+
+<section class="wrap method">
+ <div class="cols">
+  <div><h3>Why multiply the levers</h3><p>The power factor is a geometric mean, so it falls sharply when any one lever is missing, no matter how much capital was leveraged. That builds the report's hypothesis into the measure: capital without community builds projects people resist, and community power without data cannot prove its results.</p></div>
+  <div><h3>Read both numbers</h3><p>Funders should always see the raw return and P side by side. A high raw return with a low P signals capital moving without community or data. A moderate return with a high P signals durable, community-owned impact. A social return above 1× creates more value than it costs; venture investors look for 3×.</p></div>
+  <div><h3>Privacy shield</h3><p>Nothing typed here leaves the browser. The example programs are synthetic composites, not real organizations or deals. To score a real program, keep household-level records inside your own systems and enter only totals.</p></div>
+ </div>
+</section>
+
+<footer><div class="wrap"><img src="assets/blv-lamb-64-light.png" alt="Blue Lamb Ventures lamb logo"><strong>Blue Lamb Ventures</strong><span>Powered by Blue Lamb Ventures | Technology • Capital • Community</span>
+ <p class="disc">Illustrative tool by Blue Lamb Ventures. Example programs are [SYNTHETIC / ILLUSTRATIVE DATA]; data aggregated/anonymized to protect client privacy. Metric from the California Housing Ecosystem Report 2026, chapter 5.</p></div></footer>
+<div id="tip" role="tooltip"></div>
+
+<script src="srp.js"></script>
+<script>
+{
+// Example programs: synthetic composites, not real organizations. The first reproduces the report's worked example.
+const PRESETS=[
+ {id:"report",name:"Report example",I:1e6,L:4e6,H:40,B:5000,X:10,A:1e6,C:.9,E:.8,D:.7,F:30},
+ {id:"fast",name:"Fast leveraged fund",I:1e6,L:6e6,H:60,B:4000,X:25,A:4e5,C:.8,E:.2,D:.3,F:55},
+ {id:"trust",name:"Resident-owned land trust",I:1e6,L:1.5e6,H:30,B:6000,X:5,A:1.2e6,C:.6,E:.95,D:.5,F:20},
+ {id:"pool",name:"Pooled CDFI credit enhancement",I:2e6,L:8e6,H:120,B:3500,X:12,A:1.5e6,C:.9,E:.5,D:.8,F:15}
+];
+const KEYS=["I","L","H","B","X","A","C","E","D","F"];
+const $=id=>document.getElementById(id);
+const usd=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,"")+"M":v>=1e3?"$"+Math.round(v/1e3)+"K":"$"+Math.round(v);
+const x1=v=>(Math.round(v*10)/10).toFixed(1)+"×";
+const calc=SRP.calc; // the formula lives in srp.js, which test/ checks against the report
+let state={...PRESETS[0]},active="report";
+const pr=$("presets");
+PRESETS.forEach(p=>{const b=document.createElement("button");b.type="button";b.textContent=p.name;b.dataset.id=p.id;b.onclick=()=>{load(p);};pr.appendChild(b)});
+function load(p){state={...p};active=p.id;KEYS.forEach(k=>$(k).value=p[k]);render()}
+KEYS.forEach(k=>$(k).addEventListener("input",()=>{const v=parseFloat($(k).value);if(!isNaN(v)){state[k]=Math.max(v,k==="I"?1:k==="X"?0.5:0);active=null;render()}}));
+
+// share a scenario by link: the inputs live in the URL hash
+function toHash(){history.replaceState(null,"","#"+KEYS.map(k=>k+"="+state[k]).join("&"))}
+function fromHash(){const h=new URLSearchParams(location.hash.slice(1));if(!KEYS.every(k=>h.has(k)))return false;
+ const p={};KEYS.forEach(k=>p[k]=parseFloat(h.get(k)));if(KEYS.some(k=>isNaN(p[k])))return false;
+ const m=PRESETS.find(q=>KEYS.every(k=>q[k]===p[k]));load(m?m:{...p,id:null});return true}
+
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const a in attrs)e.setAttribute(a,attrs[a]);parent&&parent.appendChild(e);return e}
+const tip=$("tip");
+function hover(node,html){node.addEventListener("pointermove",e=>{tip.innerHTML=html;tip.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";tip.style.top=(e.clientY+14)+"px";tip.style.opacity=1});node.addEventListener("pointerleave",()=>tip.style.opacity=0)}
+
+function niceMax(v){const steps=[2,4,5,8,10,12,15,20,25,30,40,50];return steps.find(s=>s>=v*1.05)||Math.ceil(v/10)*10}
+function drawStack(p,r){
+ const s=$("stack");s.innerHTML="";
+ const W=640,x0=8,w=W-16,parts=[["V",r.V/p.I,"var(--sV)","Lifetime household value"],["L",p.L/p.I,"var(--sL)","Capital leveraged"],["A",p.A/p.I,"var(--sA)","Avoided public costs"]];
+ const max=niceMax(r.raw),sx=v=>x0+v/max*w,y=34,h=34;
+ for(let t=0;t<=max;t+=max<=10?1:max<=20?2:5){el("line",{x1:sx(t),x2:sx(t),y1:y-6,y2:y+h+8,stroke:"var(--grid)"},s);el("text",{x:sx(t),y:y+h+24,"text-anchor":"middle"},s).textContent=t+"×"}
+ let acc=0;
+ parts.forEach(([k,v,c,name],i)=>{if(v<=0)return;const a=sx(acc),b=sx(acc+v);
+  const last=i===parts.length-1||parts.slice(i+1).every(q=>q[1]<=0);
+  const rx=Math.min(4,(b-a)/2);
+  const g=el("g",{},s);
+  el("rect",{x:a+(acc>0?1:0),y,width:Math.max(b-a-(acc>0?1:0)-(last?0:1),1),height:h,fill:c,rx:(acc===0||last)?rx:0},g);
+  if(b-a>46)el("text",{x:(a+b)/2,y:y-10,"text-anchor":"middle",class:"val"},g).textContent=k+" "+x1(v);
+  el("rect",{x:a,y:y-20,width:Math.max(b-a,6),height:h+30,fill:"transparent"},g);
+  hover(g,`<b>${k} · ${name}</b><br>${usd(v*p.I)} · ${x1(v)} per $1`);
+  acc+=v});
+ // SRP marker
+ const xs=sx(r.srp);
+ el("line",{x1:xs,x2:xs,y1:y-4,y2:y+h+4,stroke:"var(--mark)","stroke-width":2.5},s);
+ el("path",{d:`M${xs-6},${y+h+12} L${xs+6},${y+h+12} L${xs},${y+h+4}Z`,fill:"var(--mark)"},s);
+ const tx=el("text",{x:xs,y:y+h+58,"text-anchor":xs>W-120?"end":xs<120?"start":"middle",class:"val"},s);tx.textContent=`SRP ${x1(r.srp)} after P = ${r.P.toFixed(2)}`;
+ el("text",{x:sx(r.raw),y:y+h+58+0,"text-anchor":"end",class:"val",opacity:Math.abs(sx(r.raw)-xs)>200?1:0},s).textContent=`Raw ${x1(r.raw)}`;
+}
+function drawCompare(p,r){
+ const s=$("compare");s.innerHTML="";
+ const rows=PRESETS.map(q=>({name:q.name,id:q.id,...calc(q)}));
+ if(!active)rows.push({name:"Your program",id:null,...r});
+ const H=rows.length*40+44;s.setAttribute("viewBox",`0 0 640 ${H}`);
+ const left=190,W=640-left-24,max=niceMax(Math.max(...rows.map(d=>d.raw))),sx=v=>left+v/max*W;
+ for(let t=0;t<=max;t+=max<=10?1:max<=20?2:5){el("line",{x1:sx(t),x2:sx(t),y1:8,y2:H-30,stroke:"var(--grid)"},s);el("text",{x:sx(t),y:H-12,"text-anchor":"middle"},s).textContent=t+"×"}
+ el("line",{x1:sx(3),x2:sx(3),y1:8,y2:H-30,stroke:"var(--soft)","stroke-width":1.5,"stroke-dasharray":"4 3"},s);
+ rows.forEach((d,i)=>{const y=28+i*40,mine=d.id===active||(!d.id&&!active);
+  const g=el("g",{},s);
+  const lab=el("text",{x:left-12,y:y+4,"text-anchor":"end"},g);lab.textContent=d.name;if(mine)lab.setAttribute("class","val");
+  el("line",{x1:sx(d.srp),x2:sx(d.raw),y1:y,y2:y,stroke:"var(--mark)","stroke-width":2,opacity:.5},g);
+  el("circle",{cx:sx(d.raw),cy:y,r:6,fill:"var(--surface)",stroke:"var(--mark)","stroke-width":2},g);
+  el("circle",{cx:sx(d.srp),cy:y,r:mine?7:6,fill:"var(--mark)",stroke:"var(--surface)","stroke-width":2},g);
+  if(mine){el("text",{x:sx(d.raw)+12,y:y+4,class:"val"},g).textContent=x1(d.raw);el("text",{x:sx(d.srp)-12,y:y+4,"text-anchor":"end",class:"val"},g).textContent=x1(d.srp)}
+  el("rect",{x:0,y:y-18,width:640,height:36,fill:"transparent"},g);
+  hover(g,`<b>${d.name}</b><br>Raw return ${x1(d.raw)} · P ${d.P.toFixed(2)}<br>SRP ${x1(d.srp)} · Leverage ${x1(d.lev)}`);
+ });
+ $("tbl").innerHTML="<tr><th>Program</th><th>Leverage</th><th>Raw return</th><th>P</th><th>SRP</th></tr>"+rows.map(d=>`<tr><td>${d.name}</td><td>${x1(d.lev)}</td><td>${x1(d.raw)}</td><td>${d.P.toFixed(2)}</td><td>${x1(d.srp)}</td></tr>`).join("");
+}
+function verdict(p,r){
+ const levers=[["flexible capital",p.C],["community engagement",p.E],["sectoral data",p.D]].sort((a,b)=>a[1]-b[1]);
+ const weak=levers[0];
+ let t;
+ if(r.P<.5&&r.raw>=4)t=`<b>Capital moving without community or data.</b> The raw return is strong at ${x1(r.raw)}, but a power factor of ${r.P.toFixed(2)} cuts it to ${x1(r.srp)}.`;
+ else if(r.P>=.75)t=`<b>Durable, community-owned impact.</b> With a power factor of ${r.P.toFixed(2)}, most of the ${x1(r.raw)} raw return holds as SRP.`;
+ else t=`<b>A partial stack.</b> A power factor of ${r.P.toFixed(2)} keeps ${Math.round(r.P*100)}% of the ${x1(r.raw)} raw return.`;
+ t+=` A leverage report would say ${x1(r.lev)} and nothing about power.`;
+ if(weak[1]<1){const up=Math.min(1,weak[1]+.2),p2=Math.cbrt(levers.reduce((m,l)=>m*(l===weak?up:l[1]),1));t+=` The weakest lever is <b>${weak[0]}</b> (${weak[1].toFixed(2)}): raising it to ${up.toFixed(2)} would lift SRP to ${x1(r.raw*p2)}.`}
+ if(p.F>=50)t+=` Note that ${p.F}% of the capital would stop if federal funds paused.`;
+ $("verdict").innerHTML=t;
+}
+function render(){
+ const p=state,r=calc(p);
+ document.querySelectorAll("#presets button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===active));
+ ["C","E","D"].forEach(k=>$(k+"o").textContent=(+p[k]).toFixed(2));$("Fo").textContent=p.F+"%";
+ $("vcalc").textContent=`V = ${p.H} × ${usd(p.B)} ÷ ${p.X}% = ${usd(r.V)}`;
+ $("tSRP").textContent=x1(r.srp);$("tRaw").textContent=x1(r.raw);$("tP").textContent=r.P.toFixed(2);$("tLev").textContent=x1(r.lev);$("tF").textContent=p.F+"%";
+ verdict(p,r);drawStack(p,r);drawCompare(p,r);toHash();
+}
+if(!fromHash())load(PRESETS[0]);
+}
+</script>
+</body>
+</html>
