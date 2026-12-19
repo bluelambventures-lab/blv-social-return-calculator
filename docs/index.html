@@ -5,166 +5,212 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Social Return on Power Calculator | Blue Lamb Ventures</title>
 <link rel="icon" href="assets/blv-lamb-64.png">
-<meta name="description" content="Interactive calculator for the Social Return on Power (SRP), the hybrid impact metric proposed in the Blue Lamb Ventures California Housing Ecosystem Report 2026.">
+<meta name="description" content="How much lasting good does each dollar do? An interactive calculator for the Social Return on Power (SRP), from the Blue Lamb Ventures California Housing Ecosystem Report 2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Blue Lamb Ventures · Social Return on Power calculator
-   From the California Housing Ecosystem Report 2026, chapter 5 (Pillar III · Sectoral data).
-   SRP = (L + V + A) / I × P,  V = households × annual benefit ÷ unplanned exit rate,  P = ∛(C × E × D)
-   Chart colors are validated (dataviz validator, light on #fff and dark on #0f2d52):
-   V household value / L capital leveraged / A avoided costs. */
+   The page reads top to bottom: a plain-language calculator first (three steps and a sentence answer),
+   then the analyst section (formula, horizon, discount rate, sensitivity). Both share one set of inputs.
+   Chart colors were validated with the dataviz palette validator (light on #fff, dark on #0f2d52). */
 :root{color-scheme:light dark;--navy:#184678;--teal:#31A1C2;--cream:#FFF6E9;
  --bg:light-dark(#FFF6E9,#0b2442);--surface:light-dark(#ffffff,#0f2d52);--ink:light-dark(#184678,#FFF6E9);--soft:light-dark(#44617f,#bccfec);
- --line:light-dark(#d9e3f1,#2a4f7a);--grid:light-dark(#e8eef7,#1d406a);
+ --line:light-dark(#d9e3f1,#2a4f7a);--grid:light-dark(#e8eef7,#1d406a);--pick:light-dark(#eaf4f8,#173f66);
  --sV:light-dark(#2a5fa0,#709EDA);--sL:light-dark(#6D8C2E,#8aab3c);--sA:light-dark(#2490b0,#2f9fc0);
  --mark:light-dark(#184678,#FFF6E9);--accent:light-dark(#1f6f8c,#31A1C2)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.12;margin:0 0 .4em;text-wrap:balance}
 header.brand{background:var(--navy);color:var(--cream)}
-.wrap{max-width:1180px;margin:0 auto;padding-inline:max(4vw,16px)}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:max(4vw,16px)}
 header.brand .wrap{display:flex;align-items:center;gap:12px;padding-block:12px}
 header.brand img{width:44px;height:auto}
-header.brand a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:12px}
 .wordmark{font:800 21px/1 Fraunces,Georgia,serif}
 .tag{font-size:13px;opacity:.85;margin-left:auto}
-.hero{padding-block:clamp(28px,5vw,56px) 20px}
-.hero .kick{font-size:13px;color:var(--soft);font-weight:500;margin-bottom:6px}
+.hero{padding-block:clamp(28px,5vw,56px) 8px}
+.kick{font-size:13px;color:var(--soft);font-weight:500;margin-bottom:6px}
 .hero h1{font-size:clamp(32px,4.6vw,50px)}
-.hero p{max-width:760px;color:var(--soft);margin:0 0 10px}
-.formula{display:inline-flex;flex-wrap:wrap;gap:6px 22px;font:500 15px "Space Grotesk",sans-serif;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin-top:6px}
-.synth{display:inline-block;font:600 11px Inter,sans-serif;letter-spacing:.05em;background:light-dark(#fdeccf,#4a3a12);color:light-dark(#6b4a00,#ffe2a1);border-radius:6px;padding:3px 8px;margin-left:6px;vertical-align:2px}
-.grid{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:22px;align-items:start;padding-bottom:28px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
-.panel h2{font-size:20px}
-.presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
-.presets button{font:600 12.5px Inter,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 12px;cursor:pointer}
-.presets button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-fieldset{border:0;margin:0 0 14px;padding:0}
-legend{font:600 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin-bottom:6px}
-.f{display:grid;grid-template-columns:1fr 150px;gap:4px 10px;align-items:center;margin-bottom:8px}
-.f label{font-size:14px}
-.f small{grid-column:1/-1;color:var(--soft);font-size:12px;margin-top:-4px}
-.f input[type=number]{width:100%;font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right}
-.sl{display:grid;grid-template-columns:22px 1fr 44px;gap:8px;align-items:center;margin-bottom:2px}
-.sl b{font:600 15px "Space Grotesk",sans-serif}
-.sl output{text-align:right;font-weight:600}
-.sl input{width:100%;accent-color:var(--accent)}
-.rub{font-size:12px;color:var(--soft);margin:0 0 10px 30px}
-.vcalc{font-size:13px;color:var(--soft);margin:-2px 0 0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;margin-bottom:18px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.tile .k{font-size:13px;color:var(--soft)}
-.tile .v{font:600 30px/1.1 "Space Grotesk",sans-serif;margin:4px 0 2px;font-variant-numeric:tabular-nums}
-.tile .s{font-size:12px;color:var(--soft)}
-.tile.main{border-top:4px solid var(--teal)}
-.tile.main .v{font-size:38px}
-.verdict{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 16px;margin-bottom:18px}
-.verdict p{margin:0}
-.chart{margin-bottom:18px}
-.chart h3{font-size:16px;margin-bottom:2px}
-.chart .sub{font-size:13px;color:var(--soft);margin:0 0 8px}
+.hero p{max-width:720px;color:var(--soft);margin:0 0 10px;font-size:17px}
+.synth{display:inline-block;font:600 11px Inter,sans-serif;letter-spacing:.05em;background:light-dark(#fdeccf,#4a3a12);color:light-dark(#6b4a00,#ffe2a1);border-radius:6px;padding:3px 8px;vertical-align:1px}
+.note{font-size:13px;color:var(--soft)}
+section.block{padding-block:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+.stepno{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--surface);font:600 15px "Space Grotesk",sans-serif;margin-right:10px;vertical-align:2px}
+.panel>h2{font-size:22px}
+.panel>p.lead{color:var(--soft);margin:-2px 0 16px}
+.examples{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.ex{text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.ex b{display:block;font:600 15px "Space Grotesk",sans-serif;margin-bottom:2px}
+.ex span{font-size:13px;color:var(--soft)}
+.ex[aria-pressed=true]{background:var(--pick);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}
+.q{margin-bottom:16px}
+.q label,.q .ql{display:block;font-weight:600;font-size:15px;margin-bottom:2px}
+.q .help{font-size:13px;color:var(--soft);margin:0 0 6px}
+.money{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+.money span{color:var(--soft);font-weight:600}
+.money input{flex:1;border:0;background:transparent;color:var(--ink);font:600 18px "Space Grotesk",sans-serif;padding:8px 6px;text-align:right;outline:none;width:100%}
+.money:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px light-dark(#cfe8f1,#1e5a80)}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+@media(max-width:560px){.levels{grid-template-columns:1fr}}
+.lv{font:inherit;color:inherit;text-align:left;background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 9px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.lv b{font-size:13px;line-height:1.25}
+.lv span{font-size:12px;color:var(--soft);line-height:1.3}
+.lv i{font-style:normal;font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums;margin-top:auto}
+.lv[aria-pressed=true]{background:var(--pick);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.levq{margin-bottom:18px}
+.range{display:grid;grid-template-columns:1fr 54px;gap:10px;align-items:center}
+.range input{width:100%;accent-color:var(--accent)}
+.range output{text-align:right;font-weight:600}
+.answer{border-top:5px solid var(--teal)}
+.answer .big{font:600 clamp(24px,3.2vw,34px)/1.2 "Space Grotesk",sans-serif;margin:0 0 10px;text-wrap:balance}
+.answer .big em{font-style:normal;background:light-dark(#dff1f7,#164b6e);padding:0 6px;border-radius:6px;white-space:nowrap}
+.answer .why{font-size:16px;margin:0 0 16px;max-width:820px}
+.next{border-left:4px solid var(--teal);background:var(--bg);border-radius:8px;padding:10px 14px;margin-top:14px;font-size:15px}
 .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0 0 6px;padding:0;list-style:none}
 .key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{font:12px Inter,sans-serif;fill:var(--soft)}
 svg .val{fill:var(--ink);font-weight:600}
-.hit:hover+.ring,.hit:hover~.hl{opacity:1}
-#tip{position:fixed;z-index:9;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 8px 24px rgba(24,70,120,.18);opacity:0;transition:opacity .12s;max-width:260px}
-table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
-th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+svg .hdr{font:600 14px Inter,sans-serif;fill:var(--ink)}
+.chart h3{font-size:17px;margin-bottom:2px}
+.chart .sub{font-size:13px;color:var(--soft);margin:0 0 10px}
+.divider{display:flex;align-items:center;gap:16px;margin:30px 0 6px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.divider span{font:600 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.analyst h2{font-size:26px}
+.formula{font:500 16px "Space Grotesk",sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 26px;margin:6px 0 14px}
+.acols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--soft);font-weight:600}
-details summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:8px}
-.method{padding-block:8px 36px}
+td.l{text-align:left}
+.ctl{margin-bottom:14px}
+.ctl label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+.ctl small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
+.ctl select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.chk input{margin-top:4px;accent-color:var(--accent)}
+.sl{display:grid;grid-template-columns:22px 1fr 44px;gap:8px;align-items:center}
+.sl b{font:600 15px "Space Grotesk",sans-serif}
+.sl output{text-align:right;font-weight:600}
+.sl input{width:100%;accent-color:var(--accent)}
+details summary{cursor:pointer;font-weight:600;font-size:14px;margin:10px 0 8px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 8px 24px rgba(24,70,120,.18);opacity:0;transition:opacity .12s;max-width:280px}
 .method .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-.method p,.method li{font-size:14px;color:var(--soft)}
+.method p{font-size:14px;color:var(--soft)}
 .method h3{font-size:16px}
-footer{background:var(--navy);color:var(--cream);font-size:14px}
+footer{background:var(--navy);color:var(--cream);font-size:14px;margin-top:20px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:22px}
 footer strong{font:800 17px Fraunces,Georgia,serif}
 footer img{width:40px;height:auto}
 footer .disc{flex-basis:100%;font-size:12px;opacity:.8;margin:0}
-footer a{color:var(--cream)}
 </style>
 </head>
 <body>
-<header class="brand"><div class="wrap"><a href="./"><img src="assets/blv-lamb-64-light.png" alt="Blue Lamb Ventures lamb logo"><span class="wordmark">Blue Lamb Ventures</span></a><span class="tag">Technology • Capital • Community</span></div></header>
+<header class="brand"><div class="wrap"><img src="assets/blv-lamb-64-light.png" alt="Blue Lamb Ventures lamb logo"><span class="wordmark">Blue Lamb Ventures</span><span class="tag">Technology • Capital • Community</span></div></header>
 
 <section class="wrap hero">
- <div class="kick">California Housing Ecosystem Report 2026 · Pillar III · Sectoral data</div>
- <h1>Social Return on Power calculator</h1>
- <p>Community lenders usually report leverage: every $1 invested brings in $4 of other capital. That counts dollars, not whether households stay housed or communities gain power. The <b>Social Return on Power</b> adds lifetime household value and avoided public costs, then discounts the result by how fully a program combines flexible capital, community engagement and sectoral data.</p>
- <div class="formula"><span>SRP = (L + V + A) ÷ I × P</span><span>V = households × annual benefit ÷ exit rate</span><span>P = ∛(C × E × D)</span></div>
- <p class="note" style="margin-top:10px;font-size:13px">A proposed metric, still being tested, not a finished standard. Example programs are <span class="synth">SYNTHETIC / ILLUSTRATIVE DATA</span></p>
+ <div class="kick">California Housing Ecosystem Report 2026 · Social Return on Power</div>
+ <h1>How much lasting good does each dollar do?</h1>
+ <p>Housing lenders usually report how much other money each grant dollar attracts. That says nothing about whether families stay housed, or whether residents have a say. This calculator adds those in and gives one plain answer: <b>the lasting value created for every $1 of catalytic money</b>, adjusted for how the program is run.</p>
+ <p class="note">Takes about two minutes. Start from an example, then change anything. Examples are <span class="synth">SYNTHETIC / ILLUSTRATIVE DATA</span>, not real organizations. Nothing you type leaves your browser.</p>
 </section>
 
-<div class="wrap grid">
- <form class="panel" id="form" autocomplete="off" onsubmit="return false">
-  <h2>Inputs</h2>
-  <div class="presets" role="group" aria-label="Example programs" id="presets"></div>
+<section class="wrap block">
+ <div class="panel">
+  <h2>Start from an example</h2>
+  <div class="examples" id="examples" role="group" aria-label="Example programs"></div>
+ </div>
 
-  <fieldset><legend>Capital</legend>
-   <div class="f"><label for="I">I · Catalytic investment ($)</label><input id="I" type="number" min="1" step="50000"><small>Public and philanthropic dollars put in</small></div>
-   <div class="f"><label for="L">L · Capital leveraged ($)</label><input id="L" type="number" min="0" step="50000"><small>Private, public and bank capital it brings in</small></div>
-  </fieldset>
-  <fieldset><legend>Households</legend>
-   <div class="f"><label for="H">Households stably housed</label><input id="H" type="number" min="0" step="1"></div>
-   <div class="f"><label for="B">Annual benefit per household ($)</label><input id="B" type="number" min="0" step="250"></div>
-   <div class="f"><label for="X">Unplanned exit rate (% a year)</label><input id="X" type="number" min="0.5" max="100" step="0.5"><small>Evictions, displacement or returns to homelessness</small></div>
-   <p class="vcalc" id="vcalc"></p>
-  </fieldset>
-  <fieldset><legend>Public costs</legend>
-   <div class="f"><label for="A">A · Avoided public costs ($)</label><input id="A" type="number" min="0" step="50000"><small>Shelter, emergency room, justice system and displacement costs prevented</small></div>
-  </fieldset>
-  <fieldset><legend>Power factor levers (0 to 1)</legend>
-   <div class="sl"><b>C</b><input id="C" type="range" min="0" max="1" step="0.05" aria-label="Flexible capital score"><output for="C" id="Co"></output></div>
-   <p class="rub">Flexible capital: share that is patient or unrestricted, and speed of deployment</p>
-   <div class="sl"><b>E</b><input id="E" type="range" min="0" max="1" step="0.05" aria-label="Community engagement score"><output for="E" id="Eo"></output></div>
-   <p class="rub">Community engagement: from consultation, to paid roles, to decision-making power</p>
-   <div class="sl"><b>D</b><input id="D" type="range" min="0" max="1" step="0.05" aria-label="Sectoral data score"><output for="D" id="Do"></output></div>
-   <p class="rub">Sectoral data: from none, to shared, standardized and privacy-protected</p>
-  </fieldset>
-  <fieldset><legend>Stability test</legend>
-   <div class="sl"><b>F</b><input id="F" type="range" min="0" max="100" step="5" aria-label="Federal dependence ratio"><output for="F" id="Fo"></output></div>
-   <p class="rub">Federal dependence ratio: share of the capital that would stop if federal funds paused. Lower is more resilient.</p>
-  </fieldset>
- </form>
-
- <div>
-  <div class="tiles" aria-live="polite">
-   <div class="tile main"><div class="k">Social Return on Power</div><div class="v" id="tSRP"></div><div class="s">per $1 of catalytic investment</div></div>
-   <div class="tile"><div class="k">Raw return</div><div class="v" id="tRaw"></div><div class="s">(L + V + A) ÷ I</div></div>
-   <div class="tile"><div class="k">Power factor P</div><div class="v" id="tP"></div><div class="s">∛(C × E × D)</div></div>
-   <div class="tile"><div class="k">Leverage lens</div><div class="v" id="tLev"></div><div class="s">L ÷ I, the usual CDFI report</div></div>
-   <div class="tile"><div class="k">Federal dependence</div><div class="v" id="tF"></div><div class="s">would stop if federal funds paused</div></div>
+ <div class="steps">
+  <div class="panel">
+   <h2><span class="stepno">1</span>The money</h2>
+   <p class="lead">What went in, and what it attracted.</p>
+   <div class="q"><label for="I">Catalytic money put in</label><p class="help">Grants, program-related investments or public dollars that took the first risk.</p><div class="money"><span>$</span><input id="I" inputmode="numeric" data-k="I"></div></div>
+   <div class="q"><label for="L">Other money it brought in</label><p class="help">Bank loans, private investment and other public funding that followed.</p><div class="money"><span>$</span><input id="L" inputmode="numeric" data-k="L"></div></div>
   </div>
-  <div class="verdict"><p id="verdict"></p></div>
-
-  <div class="panel chart">
-   <h3>Where the return comes from</h3>
-   <p class="sub">Value created per $1 of catalytic investment, before the power factor, and the SRP that remains after it</p>
-   <ul class="key"><li><i style="background:var(--sV)"></i>V · Lifetime household value</li><li><i style="background:var(--sL)"></i>L · Capital leveraged</li><li><i style="background:var(--sA)"></i>A · Avoided public costs</li></ul>
-   <svg id="stack" viewBox="0 0 640 150" role="img" aria-label="Stacked bar of the raw return by component, with the SRP marked"></svg>
-  </div>
-
-  <div class="panel chart">
-   <h3>Same dollars, different power</h3>
-   <p class="sub">Raw return (ring) against SRP (dot) for each example program and yours. The gap is what a missing lever costs.</p>
-   <ul class="key"><li><i style="border:2px solid var(--mark);border-radius:50%;background:transparent"></i>Raw return</li><li><i style="background:var(--mark);border-radius:50%"></i>Social Return on Power</li><li><i style="background:var(--soft);height:2px;width:18px;border-radius:0;vertical-align:3px"></i>3× venture benchmark</li></ul>
-   <svg id="compare" viewBox="0 0 640 230" role="img" aria-label="Dot plot comparing raw return and SRP across programs"></svg>
-   <details><summary>Show as a table</summary><table id="tbl"></table></details>
+  <div class="panel">
+   <h2><span class="stepno">2</span>The people</h2>
+   <p class="lead">Who stays housed, and what that is worth.</p>
+   <div class="q"><label for="H">Households who stay stably housed</label><div class="money"><span>#</span><input id="H" inputmode="numeric" data-k="H"></div></div>
+   <div class="q"><label for="B">Yearly benefit per household</label><p class="help">What one stable year is worth to a family: rent savings, plus health, school and earnings gains if you track them.</p><div class="money"><span>$</span><input id="B" inputmode="numeric" data-k="B"></div></div>
+   <div class="q"><label for="X">Households who leave unexpectedly each year</label><p class="help">Out of 100 households, how many face eviction, displacement or a return to homelessness in a year.</p><div class="money"><input id="X" inputmode="decimal" data-k="X"><span>%</span></div></div>
+   <div class="q"><label for="A">Public costs avoided</label><p class="help">Shelter, emergency room, jail and displacement costs that did not happen.</p><div class="money"><span>$</span><input id="A" inputmode="numeric" data-k="A"></div></div>
   </div>
  </div>
-</div>
 
-<section class="wrap method">
+ <div class="panel" style="margin-top:16px">
+  <h2><span class="stepno">3</span>How it's run</h2>
+  <p class="lead">The report's theory is that money, community and data have to work together. Pick the description closest to the program. A weak area pulls the whole result down.</p>
+  <div class="levq"><div class="ql">How flexible is the money?</div><div class="levels" data-k="C" role="group" aria-label="Flexible capital"></div></div>
+  <div class="levq"><div class="ql">How much say do residents have?</div><div class="levels" data-k="E" role="group" aria-label="Community engagement"></div></div>
+  <div class="levq"><div class="ql">How is the program's data kept and shared?</div><div class="levels" data-k="D" role="group" aria-label="Sectoral data"></div></div>
+  <div class="q" style="margin:0"><label for="F">How much of the money would stop if federal funding paused?</label><p class="help">A stability check reported beside the result. Lower is more resilient.</p><div class="range"><input id="F" type="range" min="0" max="100" step="5"><output id="Fo" for="F"></output></div></div>
+ </div>
+</section>
+
+<section class="wrap block">
+ <div class="panel answer" aria-live="polite">
+  <div class="kick">The answer</div>
+  <p class="big" id="big"></p>
+  <p class="why" id="why"></p>
+  <div class="chart">
+   <ul class="key"><li><i style="background:var(--sL)"></i>Other money brought in</li><li><i style="background:var(--sV)"></i>Families' stability</li><li><i style="background:var(--sA)"></i>Public costs avoided</li></ul>
+   <svg id="stack" viewBox="0 0 900 140" role="img" aria-label="Value per dollar by source, before and after the adjustment for how the program is run"></svg>
+  </div>
+  <div class="next" id="next"></div>
+ </div>
+</section>
+
+<section class="wrap block">
+ <div class="panel chart">
+  <h3>How the examples compare</h3>
+  <p class="sub">Value per $1 before (ring) and after (dot) the adjustment for how each program is run. A long line means a weak area is costing a lot.</p>
+  <ul class="key"><li><i style="border:2px solid var(--mark);border-radius:50%;background:transparent"></i>Before adjustment</li><li><i style="background:var(--mark);border-radius:50%"></i>After adjustment</li><li><i style="background:var(--soft);height:2px;width:18px;border-radius:0;vertical-align:3px"></i>$3 venture benchmark</li></ul>
+  <svg id="compare" viewBox="0 0 900 230" role="img" aria-label="Dot plot comparing value per dollar before and after adjustment across programs"></svg>
+ </div>
+</section>
+
+<!-- ============ For analysts ============ -->
+<div class="wrap divider" id="analysts"><span>For analysts: the method, assumptions and sensitivity</span></div>
+<section class="wrap block analyst">
+ <div class="panel">
+  <h2>The Social Return on Power</h2>
+  <p>The plain answer above is the <b>SRP</b>, a proposed metric from chapter 5 of the report. It's still being tested and isn't a finished standard. It combines the CDFI leverage lens, venture-style unit economics and the report's equation, flexible capital + community engagement + sectoral data = power.</p>
+  <div class="formula"><span>SRP = (L + V + A) ÷ I × P</span><span>V = H × B ÷ x</span><span>P = ∛(C × E × D)</span></div>
+  <div class="acols">
+   <table id="defs"></table>
+   <div>
+    <div class="ctl"><label for="hz">Years of benefit counted (V)</label><select id="hz"><option value="0">No cap, as in the report (÷ exit rate)</option><option value="30">30 years</option><option value="20">20 years</option><option value="10">10 years</option><option value="5">5 years</option></select><small id="hzn"></small></div>
+    <div class="ctl"><label for="dr">Discount rate on future benefits</label><div class="range"><input id="dr" type="range" min="0" max="8" step="0.5"><output id="dro" for="dr"></output></div><small>The report uses 0%. Try 3% for a social discount rate or 5–7% for a market view.</small></div>
+    <div class="ctl"><label class="chk"><input type="checkbox" id="lv"> <span>Count other money brought in (L) as part of the return<small>On in the report, which builds on the CDFI leverage lens. Turn it off to see only the value created for households and the public.</small></span></label></div>
+    <div class="ctl"><label>Exact lever scores (0 to 1)</label>
+     <div class="sl"><b>C</b><input id="sC" type="range" min="0" max="1" step="0.05" aria-label="Flexible capital score"><output id="oC"></output></div>
+     <div class="sl"><b>E</b><input id="sE" type="range" min="0" max="1" step="0.05" aria-label="Community engagement score"><output id="oE"></output></div>
+     <div class="sl"><b>D</b><input id="sD" type="range" min="0" max="1" step="0.05" aria-label="Sectoral data score"><output id="oD"></output></div>
+     <small>The picks in step 3 set these to 0.2, 0.4, 0.6, 0.8 or 1.0. Fine-tune them here.</small></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="acols" style="margin-top:16px">
+  <div class="panel"><h3 style="font-size:17px">Results under these assumptions</h3><table id="res"></table></div>
+  <div class="panel chart"><h3>Which inputs matter most</h3><p class="sub">SRP when each input moves down or up on its own (dollars and households ±20%, lever scores ±0.1). Longer bars matter more.</p><svg id="tornado" viewBox="0 0 520 300" role="img" aria-label="Sensitivity chart of SRP to each input"></svg></div>
+ </div>
+
+ <div class="panel" style="margin-top:16px">
+  <h3 style="font-size:17px">All examples, side by side</h3>
+  <div style="overflow-x:auto"><table id="tbl"></table></div>
+ </div>
+</section>
+
+<section class="wrap method block">
  <div class="cols">
-  <div><h3>Why multiply the levers</h3><p>The power factor is a geometric mean, so it falls sharply when any one lever is missing, no matter how much capital was leveraged. That builds the report's hypothesis into the measure: capital without community builds projects people resist, and community power without data cannot prove its results.</p></div>
-  <div><h3>Read both numbers</h3><p>Funders should always see the raw return and P side by side. A high raw return with a low P signals capital moving without community or data. A moderate return with a high P signals durable, community-owned impact. A social return above 1× creates more value than it costs; venture investors look for 3×.</p></div>
-  <div><h3>Privacy shield</h3><p>Nothing typed here leaves the browser. The example programs are synthetic composites, not real organizations or deals. To score a real program, keep household-level records inside your own systems and enter only totals.</p></div>
+  <div><h3>Why multiply the levers</h3><p>P is a geometric mean, so it falls sharply when any one lever is weak, however much capital was leveraged. That builds the report's hypothesis into the measure: capital without community builds projects people resist, and community power without data can't prove its results.</p></div>
+  <div><h3>Read both numbers</h3><p>Funders should see the raw return and P side by side. A high raw return with a low P means capital is moving without community or data. A moderate return with a high P means durable, community-owned impact. A social return above 1× creates more value than it costs. Venture investors look for 3×.</p></div>
+  <div><h3>Privacy shield</h3><p>Nothing you type leaves your browser. A shared link carries the scenario after the <code>#</code>, which browsers don't send to servers. The examples are synthetic composites. To score a real program, keep household-level records in your own systems and enter only totals here.</p></div>
  </div>
 </section>
 
@@ -175,99 +221,154 @@ footer a{color:var(--cream)}
 <script src="srp.js"></script>
 <script>
 {
+// ---------- content ----------
 // Example programs: synthetic composites, not real organizations. The first reproduces the report's worked example.
 const PRESETS=[
- {id:"report",name:"Report example",I:1e6,L:4e6,H:40,B:5000,X:10,A:1e6,C:.9,E:.8,D:.7,F:30},
- {id:"fast",name:"Fast leveraged fund",I:1e6,L:6e6,H:60,B:4000,X:25,A:4e5,C:.8,E:.2,D:.3,F:55},
- {id:"trust",name:"Resident-owned land trust",I:1e6,L:1.5e6,H:30,B:6000,X:5,A:1.2e6,C:.6,E:.95,D:.5,F:20},
- {id:"pool",name:"Pooled CDFI credit enhancement",I:2e6,L:8e6,H:120,B:3500,X:12,A:1.5e6,C:.9,E:.5,D:.8,F:15}
+ {id:"report",short:"Report example",name:"The report's example",desc:"$1M of catalytic money that attracts $4M, with strong capital, engagement and data.",I:1e6,L:4e6,H:40,B:5000,X:10,A:1e6,C:.9,E:.8,D:.7,F:30},
+ {id:"fast",short:"Fast fund",name:"Fast leveraged fund",desc:"Big leverage, but residents are barely consulted and data is ad hoc.",I:1e6,L:6e6,H:60,B:4000,X:25,A:4e5,C:.8,E:.2,D:.3,F:55},
+ {id:"trust",short:"Land trust",name:"Resident-owned land trust",desc:"Less leverage, but residents own the land and few families have to leave.",I:1e6,L:1.5e6,H:30,B:6000,X:5,A:1.2e6,C:.6,E:1,D:.6,F:20},
+ {id:"pool",short:"Pooled fund",name:"Pooled lending fund",desc:"A first-loss cushion that lets community lenders sell pooled loans.",I:2e6,L:8e6,H:120,B:3500,X:12,A:1.5e6,C:.9,E:.6,D:.8,F:15}
 ];
+const LEVELS={
+ C:{name:"flexible capital",opts:[["Restricted, one-time","Every dollar is tied to one use and arrives once"],["Mostly restricted","Some room to move money between uses"],["Mixed","About half is patient or flexible"],["Mostly flexible","Patient or unrestricted, deployed within months"],["Patient and fast","Unrestricted, recycles, deployed in weeks"]]},
+ E:{name:"community engagement",opts:[["Informed","Residents are told about plans"],["Consulted","Surveys and community meetings"],["Paid advisors","Residents are paid for their time and expertise"],["Shared decisions","Residents hold board or committee votes"],["Community-owned","Residents own or control the asset"]]},
+ D:{name:"sectoral data",opts:[["Ad hoc","Spreadsheets kept by each team"],["Tracked internally","Consistent, but not shared"],["Shared","Reported to partners in a common format"],["Standardized","Common definitions, shared with funders and peers"],["Resident-governed","Standardized, privacy-protected, residents set the rules"]]}
+};
+const LV=[.2,.4,.6,.8,1];
 const KEYS=["I","L","H","B","X","A","C","E","D","F"];
 const $=id=>document.getElementById(id);
-const usd=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,"")+"M":v>=1e3?"$"+Math.round(v/1e3)+"K":"$"+Math.round(v);
+const money=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,"")+"M":v>=1e3?"$"+Math.round(v/1e3)+"K":"$"+Math.round(v);
+const per=v=>"$"+v.toFixed(2);
 const x1=v=>(Math.round(v*10)/10).toFixed(1)+"×";
-const calc=SRP.calc; // the formula lives in srp.js, which test/ checks against the report
-let state={...PRESETS[0]},active="report";
-const pr=$("presets");
-PRESETS.forEach(p=>{const b=document.createElement("button");b.type="button";b.textContent=p.name;b.dataset.id=p.id;b.onclick=()=>{load(p);};pr.appendChild(b)});
-function load(p){state={...p};active=p.id;KEYS.forEach(k=>$(k).value=p[k]);render()}
-KEYS.forEach(k=>$(k).addEventListener("input",()=>{const v=parseFloat($(k).value);if(!isNaN(v)){state[k]=Math.max(v,k==="I"?1:k==="X"?0.5:0);active=null;render()}}));
+const comma=v=>Math.round(v).toLocaleString("en-US");
+let state={...PRESETS[0]},opts={...SRP.DEFAULTS},active="report";
 
-// share a scenario by link: the inputs live in the URL hash
-function toHash(){history.replaceState(null,"","#"+KEYS.map(k=>k+"="+state[k]).join("&"))}
+// ---------- build controls ----------
+PRESETS.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="ex";b.dataset.id=p.id;b.innerHTML=`<b>${p.name}</b><span>${p.desc}</span>`;b.onclick=()=>load(p);$("examples").appendChild(b)});
+document.querySelectorAll(".levels").forEach(g=>{const k=g.dataset.k;LEVELS[k].opts.forEach(([t,d],i)=>{const b=document.createElement("button");b.type="button";b.className="lv";b.dataset.v=LV[i];b.innerHTML=`<b>${t}</b><span>${d}</span><i>score ${LV[i].toFixed(1)}</i>`;b.onclick=()=>{state[k]=LV[i];active=null;render()};g.appendChild(b)})});
+// money inputs: type freely, commas come back on blur
+document.querySelectorAll(".money input").forEach(inp=>{const k=inp.dataset.k;
+ inp.addEventListener("input",()=>{const v=parseFloat(inp.value.replace(/[^0-9.]/g,""));if(!isNaN(v)){state[k]=Math.max(v,k==="I"?1:k==="X"?0.5:0);if(k==="X")state[k]=Math.min(state[k],100);active=null;render(inp)}});
+ inp.addEventListener("blur",()=>fill())});
+$("F").addEventListener("input",()=>{state.F=+$("F").value;active=null;render()});
+["C","E","D"].forEach(k=>$("s"+k).addEventListener("input",()=>{state[k]=+$("s"+k).value;active=null;render()}));
+$("hz").addEventListener("change",()=>{opts.horizon=+$("hz").value;render()});
+$("dr").addEventListener("input",()=>{opts.discount=+$("dr").value;render()});
+$("lv").addEventListener("change",()=>{opts.countLeverage=$("lv").checked;render()});
+function fill(skip){KEYS.forEach(k=>{const el=$(k);if(!el||el===skip||el.type==="range")return;el.value=k==="X"?state[k]:comma(state[k])})}
+function load(p){state={...p};active=p.id;fill();render()}
+
+// share a scenario by link: inputs and analyst options live in the URL hash
+function toHash(){history.replaceState(null,"","#"+KEYS.map(k=>k+"="+state[k]).join("&")+`&hz=${opts.horizon}&dr=${opts.discount}&lv=${opts.countLeverage?1:0}`)}
 function fromHash(){const h=new URLSearchParams(location.hash.slice(1));if(!KEYS.every(k=>h.has(k)))return false;
  const p={};KEYS.forEach(k=>p[k]=parseFloat(h.get(k)));if(KEYS.some(k=>isNaN(p[k])))return false;
- const m=PRESETS.find(q=>KEYS.every(k=>q[k]===p[k]));load(m?m:{...p,id:null});return true}
+ opts={horizon:+(h.get("hz")||0),discount:+(h.get("dr")||0),countLeverage:h.get("lv")!=="0"};
+ const m=PRESETS.find(q=>KEYS.every(k=>q[k]===p[k]));if(m)load(m);else{state=p;active=null;fill();render()}return true}
 
+// ---------- svg helpers ----------
 const NS="http://www.w3.org/2000/svg";
-function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const a in attrs)e.setAttribute(a,attrs[a]);parent&&parent.appendChild(e);return e}
+function el(tag,a,parent){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);parent&&parent.appendChild(e);return e}
 const tip=$("tip");
-function hover(node,html){node.addEventListener("pointermove",e=>{tip.innerHTML=html;tip.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";tip.style.top=(e.clientY+14)+"px";tip.style.opacity=1});node.addEventListener("pointerleave",()=>tip.style.opacity=0)}
+function hover(node,html){node.addEventListener("pointermove",e=>{tip.innerHTML=html;tip.style.left=Math.min(e.clientX+14,innerWidth-290)+"px";tip.style.top=(e.clientY+14)+"px";tip.style.opacity=1});node.addEventListener("pointerleave",()=>tip.style.opacity=0)}
+const niceMax=v=>[2,4,5,8,10,12,15,20,25,30,40,50,75,100].find(s=>s>=v*1.05)||Math.ceil(v/50)*50;
+const tickStep=m=>m<=5?1:m<=10?2:m<=25?5:m<=50?10:25;
 
-function niceMax(v){const steps=[2,4,5,8,10,12,15,20,25,30,40,50];return steps.find(s=>s>=v*1.05)||Math.ceil(v/10)*10}
+// ---------- plain-language answer ----------
+const levelName=(k,v)=>LEVELS[k].opts[LV.reduce((b,l,i)=>Math.abs(l-v)<Math.abs(LV[b]-v)?i:b,0)][0];
+function answer(p,r){
+ $("big").innerHTML=`Every $1 of catalytic money creates about <em>${per(r.srp)}</em> of lasting value.`;
+ const [wk,wv]=SRP.weakestLever(p),keep=Math.round(r.P*100);
+ const parts=[];if(opts.countLeverage)parts.push(`${per(r.perDollar.L)} in other money brought in`);parts.push(`${per(r.perDollar.V)} in families' stability`,`${per(r.perDollar.A)} in public costs avoided`);
+ let why=`Before adjusting for how it's run, each $1 adds up to ${per(r.raw)}: ${parts.slice(0,-1).join(", ")} and ${parts.at(-1)}. `;
+ why+= keep>=95?`The program is strong on all three areas, so it keeps ${keep}% of that.`:`The program keeps ${keep}% of that, because its weakest area, <b>${LEVELS[wk].name}</b>, is at “${levelName(wk,wv)}.”`;
+ why+=` A standard leverage report would say only “${per(r.lev)} of other money per $1.”`;
+ if(p.F>=50)why+=` One caution: ${p.F}% of the money would stop if federal funding paused.`;
+ $("why").innerHTML=why;
+ const reading=SRP.reading(r);
+ let nx=reading==="capital-without-power"?"<b>Capital is moving faster than community and data.</b> ":reading==="durable"?"<b>This looks like durable, community-owned impact.</b> ":"<b>A partial stack.</b> ";
+ const up=LV.find(l=>l>wv+1e-9);
+ if(up!==undefined){const q={...p,[wk]:up};const s2=SRP.calc(q,opts).srp;
+  nx+=`Biggest lift from here: move ${LEVELS[wk].name} up to “${levelName(wk,up)}” and the answer rises to <b>${per(s2)}</b> per $1.`}
+ else nx+="All three areas are at the top level.";
+ $("next").innerHTML=nx;
+}
 function drawStack(p,r){
  const s=$("stack");s.innerHTML="";
- const W=640,x0=8,w=W-16,parts=[["V",r.V/p.I,"var(--sV)","Lifetime household value"],["L",p.L/p.I,"var(--sL)","Capital leveraged"],["A",p.A/p.I,"var(--sA)","Avoided public costs"]];
- const max=niceMax(r.raw),sx=v=>x0+v/max*w,y=34,h=34;
- for(let t=0;t<=max;t+=max<=10?1:max<=20?2:5){el("line",{x1:sx(t),x2:sx(t),y1:y-6,y2:y+h+8,stroke:"var(--grid)"},s);el("text",{x:sx(t),y:y+h+24,"text-anchor":"middle"},s).textContent=t+"×"}
- let acc=0;
- parts.forEach(([k,v,c,name],i)=>{if(v<=0)return;const a=sx(acc),b=sx(acc+v);
-  const last=i===parts.length-1||parts.slice(i+1).every(q=>q[1]<=0);
-  const rx=Math.min(4,(b-a)/2);
-  const g=el("g",{},s);
-  el("rect",{x:a+(acc>0?1:0),y,width:Math.max(b-a-(acc>0?1:0)-(last?0:1),1),height:h,fill:c,rx:(acc===0||last)?rx:0},g);
-  if(b-a>46)el("text",{x:(a+b)/2,y:y-10,"text-anchor":"middle",class:"val"},g).textContent=k+" "+x1(v);
-  el("rect",{x:a,y:y-20,width:Math.max(b-a,6),height:h+30,fill:"transparent"},g);
-  hover(g,`<b>${k} · ${name}</b><br>${usd(v*p.I)} · ${x1(v)} per $1`);
-  acc+=v});
- // SRP marker
- const xs=sx(r.srp);
- el("line",{x1:xs,x2:xs,y1:y-4,y2:y+h+4,stroke:"var(--mark)","stroke-width":2.5},s);
- el("path",{d:`M${xs-6},${y+h+12} L${xs+6},${y+h+12} L${xs},${y+h+4}Z`,fill:"var(--mark)"},s);
- const tx=el("text",{x:xs,y:y+h+58,"text-anchor":xs>W-120?"end":xs<120?"start":"middle",class:"val"},s);tx.textContent=`SRP ${x1(r.srp)} after P = ${r.P.toFixed(2)}`;
- el("text",{x:sx(r.raw),y:y+h+58+0,"text-anchor":"end",class:"val",opacity:Math.abs(sx(r.raw)-xs)>200?1:0},s).textContent=`Raw ${x1(r.raw)}`;
+ const W=Math.max(300,s.clientWidth||900),x0=4,w=W-8,parts=[["L",r.perDollar.L,"var(--sL)","Other money brought in"],["V",r.perDollar.V,"var(--sV)","Families' stability"],["A",r.perDollar.A,"var(--sA)","Public costs avoided"]].filter(d=>d[1]>0);
+ const max=niceMax(r.raw),sx=v=>x0+v/max*w,y=30,h=30,y2=y+h+30;
+ const st=tickStep(max);for(let t=0;t<=max+1e-9;t+=st){el("line",{x1:sx(t),x2:sx(t),y1:y-4,y2:y2+h+4,stroke:"var(--grid)"},s);el("text",{x:sx(t),y:y2+h+20,"text-anchor":"middle"},s).textContent="$"+t}
+ el("text",{x:x0,y:y-10,class:"hdr"},s).textContent=`Before adjustment: ${per(r.raw)} per $1`;
+ s.setAttribute("viewBox",`0 0 ${W} 140`);
+ let acc=0;parts.forEach(([k,v,c,name],i)=>{const a=sx(acc),b=sx(acc+v),last=i===parts.length-1,first=i===0;
+  const g=el("g",{},s);el("rect",{x:a+(first?0:1),y,width:Math.max(b-a-(first?0:1)-(last?0:1),1),height:h,fill:c,rx:(first||last)?Math.min(4,(b-a)/2):0},g);
+  if(b-a>52)el("text",{x:(a+b)/2,y:y+h/2+4,"text-anchor":"middle",style:"fill:var(--surface);font-weight:600"},g).textContent=per(v);
+  el("rect",{x:a,y:y-4,width:Math.max(b-a,6),height:h+8,fill:"transparent"},g);hover(g,`<b>${name}</b><br>${per(v)} per $1 · ${money(v*p.I)} in total`);acc+=v});
+ el("text",{x:x0,y:y2-8,class:"hdr"},s).textContent=W<560?`After adjustment (×${r.P.toFixed(2)}): ${per(r.srp)}`:`After adjusting for how it's run (×${r.P.toFixed(2)}): ${per(r.srp)} per $1`;
+ const g2=el("g",{},s);el("rect",{x:x0,y:y2,width:Math.max(sx(r.srp)-x0,2),height:h,rx:4,fill:"var(--mark)"},g2);
+ hover(g2,`<b>Social Return on Power</b><br>${per(r.raw)} × ${r.P.toFixed(2)} = ${per(r.srp)} per $1`);
 }
 function drawCompare(p,r){
  const s=$("compare");s.innerHTML="";
- const rows=PRESETS.map(q=>({name:q.name,id:q.id,...calc(q)}));
- if(!active)rows.push({name:"Your program",id:null,...r});
- const H=rows.length*40+44;s.setAttribute("viewBox",`0 0 640 ${H}`);
- const left=190,W=640-left-24,max=niceMax(Math.max(...rows.map(d=>d.raw))),sx=v=>left+v/max*W;
- for(let t=0;t<=max;t+=max<=10?1:max<=20?2:5){el("line",{x1:sx(t),x2:sx(t),y1:8,y2:H-30,stroke:"var(--grid)"},s);el("text",{x:sx(t),y:H-12,"text-anchor":"middle"},s).textContent=t+"×"}
+ const rows=PRESETS.map(q=>({name:q.name,short:q.short,id:q.id,...SRP.calc(q,opts)}));if(!active)rows.push({name:"Your program",short:"Yours",id:null,...r});
+ const H=rows.length*40+44;const VW=Math.max(300,s.clientWidth||900);s.setAttribute("viewBox",`0 0 ${VW} ${H}`);
+ const left=VW<560?128:200,W=VW-left-40,max=niceMax(Math.max(...rows.map(d=>d.raw))),sx=v=>left+v/max*W,st=tickStep(max);
+ for(let t=0;t<=max+1e-9;t+=st){el("line",{x1:sx(t),x2:sx(t),y1:8,y2:H-30,stroke:"var(--grid)"},s);el("text",{x:sx(t),y:H-12,"text-anchor":"middle"},s).textContent="$"+t}
  el("line",{x1:sx(3),x2:sx(3),y1:8,y2:H-30,stroke:"var(--soft)","stroke-width":1.5,"stroke-dasharray":"4 3"},s);
- rows.forEach((d,i)=>{const y=28+i*40,mine=d.id===active||(!d.id&&!active);
-  const g=el("g",{},s);
-  const lab=el("text",{x:left-12,y:y+4,"text-anchor":"end"},g);lab.textContent=d.name;if(mine)lab.setAttribute("class","val");
+ rows.forEach((d,i)=>{const y=26+i*40,mine=d.id===active||(!d.id&&!active),g=el("g",{},s);
+  const lab=el("text",{x:left-12,y:y+4,"text-anchor":"end"},g);lab.textContent=VW<560?d.short:d.name;if(mine)lab.setAttribute("class","val");
   el("line",{x1:sx(d.srp),x2:sx(d.raw),y1:y,y2:y,stroke:"var(--mark)","stroke-width":2,opacity:.5},g);
   el("circle",{cx:sx(d.raw),cy:y,r:6,fill:"var(--surface)",stroke:"var(--mark)","stroke-width":2},g);
   el("circle",{cx:sx(d.srp),cy:y,r:mine?7:6,fill:"var(--mark)",stroke:"var(--surface)","stroke-width":2},g);
-  if(mine){el("text",{x:sx(d.raw)+12,y:y+4,class:"val"},g).textContent=x1(d.raw);el("text",{x:sx(d.srp)-12,y:y+4,"text-anchor":"end",class:"val"},g).textContent=x1(d.srp)}
-  el("rect",{x:0,y:y-18,width:640,height:36,fill:"transparent"},g);
-  hover(g,`<b>${d.name}</b><br>Raw return ${x1(d.raw)} · P ${d.P.toFixed(2)}<br>SRP ${x1(d.srp)} · Leverage ${x1(d.lev)}`);
- });
- $("tbl").innerHTML="<tr><th>Program</th><th>Leverage</th><th>Raw return</th><th>P</th><th>SRP</th></tr>"+rows.map(d=>`<tr><td>${d.name}</td><td>${x1(d.lev)}</td><td>${x1(d.raw)}</td><td>${d.P.toFixed(2)}</td><td>${x1(d.srp)}</td></tr>`).join("");
+  if(mine){el("text",{x:sx(d.raw)+12,y:y+4,class:"val"},g).textContent=per(d.raw);el("text",{x:sx(d.srp)-12,y:y+4,"text-anchor":"end",class:"val"},g).textContent=per(d.srp)}
+  el("rect",{x:0,y:y-18,width:VW,height:36,fill:"transparent"},g);
+  hover(g,`<b>${d.name}</b><br>Before adjustment ${per(d.raw)} · after ${per(d.srp)} per $1<br>Adjustment ×${d.P.toFixed(2)} · leverage ${x1(d.lev)}`)});
 }
-function verdict(p,r){
- const levers=[["flexible capital",p.C],["community engagement",p.E],["sectoral data",p.D]].sort((a,b)=>a[1]-b[1]);
- const weak=levers[0];
- let t;
- if(r.P<.5&&r.raw>=4)t=`<b>Capital moving without community or data.</b> The raw return is strong at ${x1(r.raw)}, but a power factor of ${r.P.toFixed(2)} cuts it to ${x1(r.srp)}.`;
- else if(r.P>=.75)t=`<b>Durable, community-owned impact.</b> With a power factor of ${r.P.toFixed(2)}, most of the ${x1(r.raw)} raw return holds as SRP.`;
- else t=`<b>A partial stack.</b> A power factor of ${r.P.toFixed(2)} keeps ${Math.round(r.P*100)}% of the ${x1(r.raw)} raw return.`;
- t+=` A leverage report would say ${x1(r.lev)} and nothing about power.`;
- if(weak[1]<1){const up=Math.min(1,weak[1]+.2),p2=Math.cbrt(levers.reduce((m,l)=>m*(l===weak?up:l[1]),1));t+=` The weakest lever is <b>${weak[0]}</b> (${weak[1].toFixed(2)}): raising it to ${up.toFixed(2)} would lift SRP to ${x1(r.raw*p2)}.`}
- if(p.F>=50)t+=` Note that ${p.F}% of the capital would stop if federal funds paused.`;
- $("verdict").innerHTML=t;
+
+// ---------- analyst section ----------
+function analyst(p,r){
+ $("defs").innerHTML="<tr><th>Term</th><th style='text-align:left'>Meaning</th><th>Value</th></tr>"+[
+  ["I","Catalytic investment",money(p.I)],["L","Capital leveraged"+(opts.countLeverage?"":" (excluded)"),money(p.L)],
+  ["V","Lifetime household value: H × B, summed over the years households stay",money(r.V)],["A","Avoided public costs",money(p.A)],
+  ["H · B · x","Households · yearly benefit · unplanned exit rate",`${comma(p.H)} · ${money(p.B)} · ${p.X}%`],
+  ["P","Power factor ∛(C × E × D)",r.P.toFixed(3)],["C · E · D","Flexible capital · engagement · data",`${p.C.toFixed(2)} · ${p.E.toFixed(2)} · ${p.D.toFixed(2)}`],
+  ["F","Federal dependence ratio",p.F+"%"]].map(([a,b,c])=>`<tr><td><b>${a}</b></td><td class='l'>${b}</td><td>${c}</td></tr>`).join("");
+ $("hzn").textContent=`At a ${p.X}% exit rate, households stay ${r.avgStay.toFixed(1)} years on average. With no cap, V counts every year they stay.`;
+ const rep=SRP.calc(p);const changed=opts.horizon||opts.discount||!opts.countLeverage;
+ $("res").innerHTML="<tr><th>Measure</th><th>These assumptions</th>"+(changed?"<th>Report method</th>":"")+"</tr>"+[
+  ["Lifetime household value (V)",money(r.V),money(rep.V)],["Raw return (L + V + A) ÷ I",x1(r.raw),x1(rep.raw)],["Power factor P",r.P.toFixed(2),rep.P.toFixed(2)],
+  ["Social Return on Power",x1(r.srp),x1(rep.srp)],["Leverage lens L ÷ I",x1(r.lev),x1(rep.lev)],["Federal dependence ratio",p.F+"%",p.F+"%"]]
+  .map(([a,b,c])=>`<tr><td>${a}</td><td><b>${b}</b></td>${changed?`<td>${c}</td>`:""}</tr>`).join("");
+ drawTornado(p);
+ $("tbl").innerHTML="<tr><th>Program</th><th>Leverage</th><th>V</th><th>Raw return</th><th>P</th><th>SRP</th><th>Federal dep.</th></tr>"+
+  PRESETS.concat(active?[]:[{...p,name:"Your program"}]).map(q=>{const c=SRP.calc(q,opts);return `<tr><td>${q.name}</td><td>${x1(c.lev)}</td><td>${money(c.V)}</td><td>${x1(c.raw)}</td><td>${c.P.toFixed(2)}</td><td><b>${x1(c.srp)}</b></td><td>${q.F}%</td></tr>`}).join("");
 }
-function render(){
- const p=state,r=calc(p);
- document.querySelectorAll("#presets button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===active));
- ["C","E","D"].forEach(k=>$(k+"o").textContent=(+p[k]).toFixed(2));$("Fo").textContent=p.F+"%";
- $("vcalc").textContent=`V = ${p.H} × ${usd(p.B)} ÷ ${p.X}% = ${usd(r.V)}`;
- $("tSRP").textContent=x1(r.srp);$("tRaw").textContent=x1(r.raw);$("tP").textContent=r.P.toFixed(2);$("tLev").textContent=x1(r.lev);$("tF").textContent=p.F+"%";
- verdict(p,r);drawStack(p,r);drawCompare(p,r);toHash();
+function drawTornado(p){
+ const s=$("tornado");s.innerHTML="";const rows=SRP.sensitivity(p,opts),base=rows[0].base;
+ const H=rows.length*28+40;s.setAttribute("viewBox",`0 0 520 ${H}`);
+ const left=200,W=520-left-50,lo=Math.min(...rows.map(d=>Math.min(d.lo,d.hi))),hi=Math.max(...rows.map(d=>Math.max(d.lo,d.hi)));
+ const pad=(hi-lo)*.08||.5,a=Math.max(0,lo-pad),b=hi+pad,sx=v=>left+(v-a)/(b-a)*W;
+ el("line",{x1:sx(base),x2:sx(base),y1:4,y2:H-26,stroke:"var(--soft)","stroke-width":1.5},s);
+ el("text",{x:sx(base),y:H-8,"text-anchor":"middle",class:"val"},s).textContent=`now ${x1(base)}`;
+ rows.forEach((d,i)=>{const y=12+i*28,g=el("g",{},s),x0=sx(Math.min(d.lo,d.hi)),x1_=sx(Math.max(d.lo,d.hi));
+  el("text",{x:left-10,y:y+12,"text-anchor":"end"},g).textContent=`${d.name} ${d.step}`;
+  el("rect",{x:x0,y:y+2,width:Math.max(x1_-x0,2),height:14,rx:3,fill:"var(--sV)"},g);
+  el("text",{x:x1_+6,y:y+13},g).textContent=`${x1(Math.min(d.lo,d.hi))}–${x1(Math.max(d.lo,d.hi))}`;
+  el("rect",{x:0,y,width:520,height:26,fill:"transparent"},g);
+  hover(g,`<b>${d.name}</b><br>Down ${d.step}: SRP ${x1(d.lo)}<br>Up ${d.step}: SRP ${x1(d.hi)}`)});
+}
+
+// ---------- render ----------
+function render(skip){
+ const p=state,r=SRP.calc(p,opts);
+ document.querySelectorAll(".ex").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===active));
+ document.querySelectorAll(".levels").forEach(g=>{const v=p[g.dataset.k],best=LV.reduce((bi,l,i)=>Math.abs(l-v)<Math.abs(LV[bi]-v)-1e-9?i:bi,0);g.querySelectorAll(".lv").forEach((b,i)=>b.setAttribute("aria-pressed",i===best))});
+ $("F").value=p.F;$("Fo").textContent=p.F+"%";
+ ["C","E","D"].forEach(k=>{$("s"+k).value=p[k];$("o"+k).textContent=p[k].toFixed(2)});
+ $("hz").value=String(opts.horizon);$("dr").value=opts.discount;$("dro").textContent=opts.discount+"%";$("lv").checked=opts.countLeverage;
+ answer(p,r);drawStack(p,r);drawCompare(p,r);analyst(p,r);toHash();
 }
 if(!fromHash())load(PRESETS[0]);
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>render(),120)}).observe($("stack"));
 }
 </script>
 </body>
