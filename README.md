@@ -46,6 +46,7 @@ The page reads top to bottom, and both parts share the same inputs.
 **Plain-language calculator (top)**
 - Four example programs to start from.
 - Three steps in everyday words: *The money*, *The people* and *How it's run*. The three levers are picked from described levels (for example "Consulted", "Paid advisors", "Shared decisions" or "Community-owned"), not set with bare 0–1 sliders.
+- Every number can be typed: dollars, households, exit rate and the federal dependence share. Picking a card in step 3 updates a live readout right there (for example "80% of the value is kept"), and a floating bar shows the current answer while you work through the steps.
 - The answer as a sentence: "Every $1 of catalytic money creates about $5.57 of lasting value." The sentence also explains what the $1 adds up to before the adjustment, which area is weakest, and what a standard leverage report would say.
 - A before/after bar that keeps *other money brought in* separate from value created, plus the single change that would lift the result most.
 - A comparison of every example program against the $3 venture benchmark.
@@ -53,7 +54,7 @@ The page reads top to bottom, and both parts share the same inputs.
 **For analysts (below)**
 - The formula and every term with its current value.
 - Assumptions the report leaves implicit: **years of benefit counted** (no cap by default), a **discount rate** (0% by default) and a switch to **leave leveraged capital out** of the return. The defaults reproduce the report's method exactly. Results show these assumptions beside the report method.
-- Exact lever scores, for fine-tuning the picks above.
+- Exact lever scores, dragged or typed, for fine-tuning the picks above.
 - **Which inputs matter most:** a sensitivity chart (dollars and households ±20%, lever scores ±0.1).
 - A table of all the examples.
 
