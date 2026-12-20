@@ -66,6 +66,13 @@ section.block{padding-block:18px}
 .keep .meter i{display:block;height:100%;border-radius:6px;background:var(--accent);transition:width .45s ease}
 .keep p{margin:0;font-size:14px}
 .keep .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft)}
+.stress{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sbar{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin-bottom:8px}
+.sbar i{display:block;height:100%;transition:flex-basis .4s ease}
+#sbStop{background:light-dark(#b8452f,#e0775a)}#sbKeep{background:var(--sA)}
+.stress p{margin:0;font-size:14px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 2px;vertical-align:0}
+.risk{display:inline-block;font:600 12px Inter,sans-serif;border-radius:99px;padding:2px 9px;margin-right:6px;vertical-align:1px;border:1px solid currentColor}
 #live{position:fixed;left:50%;bottom:14px;transform:translate(-50%,0);z-index:8;display:flex;align-items:center;gap:14px;background:var(--navy);color:var(--cream);border-radius:999px;padding:10px 12px 10px 22px;box-shadow:0 10px 30px rgba(24,70,120,.35);font-size:15px;transition:opacity .25s,transform .25s;max-width:calc(100% - 24px)}
 #live b{font:600 22px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
 #live a{color:var(--navy);background:var(--cream);border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap}
@@ -163,7 +170,8 @@ footer .disc{flex-basis:100%;font-size:12px;opacity:.8;margin:0}
   <div class="levq"><div class="ql">How much say do residents have?</div><div class="levels" data-k="E" role="group" aria-label="Community engagement"></div></div>
   <div class="levq"><div class="ql">How is the program's data kept and shared?</div><div class="levels" data-k="D" role="group" aria-label="Sectoral data"></div></div>
   <div class="keep" aria-live="polite"><div class="pct" id="kp"></div><p id="kt"></p><div class="meter" aria-hidden="true"><i id="km"></i></div><div class="chips" id="kc"></div></div>
-  <div class="q" style="margin:0"><label for="F">How much of the money would stop if federal funding paused?</label><p class="help">A stability check reported beside the result. Lower is more resilient.</p><div class="range" style="grid-template-columns:1fr 84px"><input id="F" type="range" min="0" max="100" step="5" aria-label="Federal dependence, slider"><div class="money"><input id="Fn" inputmode="numeric" aria-label="Federal dependence, typed"><span>%</span></div></div></div>
+  <div class="q" style="margin:0"><label for="Fn">Stress test: what share of the money would stop if federal funding paused?</label><p class="help">Count federal grants, federal tax credits and anything else that would freeze if Washington paused funding. The report calls this the <b>federal dependence ratio</b>. It does not change the per-dollar answer above. It tells a funder how likely that answer is to hold through a shutdown or a cut.</p><div class="range" style="grid-template-columns:1fr 84px"><input id="F" type="range" min="0" max="100" step="5" aria-label="Federal dependence, slider"><div class="money"><input id="Fn" inputmode="numeric" aria-label="Federal dependence, typed"><span>%</span></div></div>
+   <div class="stress" aria-live="polite"><div class="sbar" aria-hidden="true"><i id="sbStop"></i><i id="sbKeep"></i></div><p id="stx"></p></div></div>
  </div>
 </section>
 
@@ -254,7 +262,7 @@ const LEVELS={
 const LV=[.2,.4,.6,.8,1];
 const KEYS=["I","L","H","B","X","A","C","E","D","F"];
 const $=id=>document.getElementById(id);
-const money=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,"")+"M":v>=1e3?"$"+Math.round(v/1e3)+"K":"$"+Math.round(v);
+const money=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?1:2).replace(/\.?0+$/,"")+"M":v>=1e3?"$"+Math.round(v/1e3)+"K":"$"+Math.round(v);
 const per=v=>"$"+v.toFixed(2);
 const x1=v=>(Math.round(v*10)/10).toFixed(1)+"×";
 const comma=v=>Math.round(v).toLocaleString("en-US");
@@ -301,7 +309,7 @@ function answer(p,r){
  let why=`Before adjusting for how it's run, each $1 adds up to ${per(r.raw)}: ${parts.slice(0,-1).join(", ")} and ${parts.at(-1)}. `;
  why+= keep>=95?`The program is strong on all three areas, so it keeps ${keep}% of that.`:`The program keeps ${keep}% of that, because its weakest area, <b>${LEVELS[wk].name}</b>, is at “${levelName(wk,wv)}.”`;
  why+=` A standard leverage report would say only “${per(r.lev)} of other money per $1.”`;
- if(p.F>=50)why+=` One caution: ${p.F}% of the money would stop if federal funding paused.`;
+ why+=` Federal exposure: ${p.F}% of the money would stop if federal funding paused (${risk(p.F).name.toLowerCase()} risk).`;
  $("why").innerHTML=why;
  const reading=SRP.reading(r);
  let nx=reading==="capital-without-power"?"<b>Capital is moving faster than community and data.</b> ":reading==="durable"?"<b>This looks like durable, community-owned impact.</b> ":"<b>A partial stack.</b> ";
@@ -376,6 +384,15 @@ function drawTornado(p){
   hover(g,`<b>${d.name}</b><br>Down ${d.step}: SRP ${x1(d.lo)}<br>Up ${d.step}: SRP ${x1(d.hi)}`)});
 }
 
+// federal stress test: the report reports this beside SRP, not inside it
+const risk=f=>f<25?{name:"Low",ico:"●"}:f<50?{name:"Moderate",ico:"▲"}:{name:"High",ico:"■"};
+function stressBox(p){
+ const total=p.I+p.L,stop=total*p.F/100,keep=total-stop,rk=risk(p.F);
+ $("sbStop").style.flex=`0 0 ${p.F}%`;$("sbKeep").style.flex=`1 1 ${100-p.F}%`;
+ $("sbStop").style.display=p.F>0?"block":"none";$("sbKeep").style.display=p.F<100?"block":"none";
+ $("stx").innerHTML=`<span class="risk">${rk.ico} ${rk.name} risk</span>If federal funding paused, <i class="sw" style="background:light-dark(#b8452f,#e0775a)"></i><b>${money(stop)}</b> of the ${money(total)} total would stop and <i class="sw" style="background:var(--sA)"></i><b>${money(keep)}</b> would keep flowing.`+
+  (p.F>=50?" More than half the money depends on Washington, so the result above is fragile.":p.F>=25?" A pause would slow the program but not stop it.":" The program could keep going through a pause.");
+}
 // step 3's live readout: what share of the value these picks keep
 let lastKeep=null;
 function keepBox(p,r){
@@ -393,9 +410,9 @@ function render(skip){
  document.querySelectorAll(".levels").forEach(g=>{const v=p[g.dataset.k],best=LV.reduce((bi,l,i)=>Math.abs(l-v)<Math.abs(LV[bi]-v)-1e-9?i:bi,0);g.querySelectorAll(".lv").forEach((b,i)=>b.setAttribute("aria-pressed",i===best))});
  $("F").value=p.F;if(skip!==$("Fn"))$("Fn").value=p.F;
  ["C","E","D"].forEach(k=>{$("s"+k).value=p[k];if(skip!==$("n"+k))$("n"+k).value=+p[k].toFixed(2)});
- $("lv1").textContent=per(r.srp);$("lv2").textContent=`· keeps ${Math.round(r.P*100)}% of ${per(r.raw)}`;
+ $("lv1").textContent=per(r.srp);$("lv2").textContent=`· keeps ${Math.round(r.P*100)}% of ${per(r.raw)} · federal risk: ${risk(p.F).name.toLowerCase()}`;
  $("hz").value=String(opts.horizon);$("dr").value=opts.discount;$("dro").textContent=opts.discount+"%";$("lv").checked=opts.countLeverage;
- keepBox(p,r);answer(p,r);drawStack(p,r);drawCompare(p,r);analyst(p,r);toHash();
+ keepBox(p,r);stressBox(p);answer(p,r);drawStack(p,r);drawCompare(p,r);analyst(p,r);toHash();
 }
 if(!fromHash())load(PRESETS[0]);
 // the floating answer shows while the reader is in the steps, and hides once the full answer is on screen
