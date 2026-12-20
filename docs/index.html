@@ -71,6 +71,11 @@ section.block{padding-block:18px}
 .sbar i{display:block;height:100%;transition:flex-basis .4s ease}
 #sbStop{background:light-dark(#b8452f,#e0775a)}#sbKeep{background:var(--sA)}
 .stress p{margin:0;font-size:14px}
+.readout{overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;transition:border-color .3s}
+.readout.flash{border-color:var(--accent)}
+.readout .n{display:block;font:600 26px/1.15 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;margin-bottom:2px}
+.readout .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.readout .row b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 2px;vertical-align:0}
 .risk{display:inline-block;font:600 12px Inter,sans-serif;border-radius:99px;padding:2px 9px;margin-right:6px;vertical-align:1px;border:1px solid currentColor}
 #live{position:fixed;left:50%;bottom:14px;transform:translate(-50%,0);z-index:8;display:flex;align-items:center;gap:14px;background:var(--navy);color:var(--cream);border-radius:999px;padding:10px 12px 10px 22px;box-shadow:0 10px 30px rgba(24,70,120,.35);font-size:15px;transition:opacity .25s,transform .25s;max-width:calc(100% - 24px)}
@@ -152,14 +157,16 @@ footer .disc{flex-basis:100%;font-size:12px;opacity:.8;margin:0}
    <p class="lead">What went in, and what it attracted.</p>
    <div class="q"><label for="I">Catalytic money put in</label><p class="help">Grants, program-related investments or public dollars that took the first risk.</p><div class="money"><span>$</span><input id="I" inputmode="numeric" data-k="I"></div></div>
    <div class="q"><label for="L">Other money it brought in</label><p class="help">Bank loans, private investment and other public funding that followed.</p><div class="money"><span>$</span><input id="L" inputmode="numeric" data-k="L"></div></div>
+   <div class="readout" aria-live="polite" id="ro1"></div>
   </div>
   <div class="panel">
    <h2><span class="stepno">2</span>The people</h2>
    <p class="lead">Who stays housed, and what that is worth.</p>
    <div class="q"><label for="H">Households who stay stably housed</label><div class="money"><span>#</span><input id="H" inputmode="numeric" data-k="H"></div></div>
    <div class="q"><label for="B">Yearly benefit per household</label><p class="help">What one stable year is worth to a family: rent savings, plus health, school and earnings gains if you track them.</p><div class="money"><span>$</span><input id="B" inputmode="numeric" data-k="B"></div></div>
-   <div class="q"><label for="X">Households who leave unexpectedly each year</label><p class="help">Out of 100 households, how many face eviction, displacement or a return to homelessness in a year.</p><div class="money"><input id="X" inputmode="decimal" data-k="X"><span>%</span></div></div>
+   <div class="q"><label for="X">Households who leave unexpectedly each year</label><p class="help">Out of 100 households, how many face eviction, displacement or a return to homelessness in a year. Fewer exits means families stay housed longer, so each one counts for more.</p><div class="money"><input id="X" inputmode="decimal" data-k="X"><span>%</span></div></div>
    <div class="q"><label for="A">Public costs avoided</label><p class="help">Shelter, emergency room, jail and displacement costs that did not happen.</p><div class="money"><span>$</span><input id="A" inputmode="numeric" data-k="A"></div></div>
+   <div class="readout" aria-live="polite" id="ro2"></div>
   </div>
  </div>
 
@@ -393,6 +400,18 @@ function stressBox(p){
  $("stx").innerHTML=`<span class="risk">${rk.ico} ${rk.name} risk</span>If federal funding paused, <i class="sw" style="background:light-dark(#b8452f,#e0775a)"></i><b>${money(stop)}</b> of the ${money(total)} total would stop and <i class="sw" style="background:var(--sA)"></i><b>${money(keep)}</b> would keep flowing.`+
   (p.F>=50?" More than half the money depends on Washington, so the result above is fragile.":p.F>=25?" A pause would slow the program but not stop it.":" The program could keep going through a pause.");
 }
+// steps 1 and 2: show what each input adds, right where it is typed
+const prevRO={};
+function flash(id,key){const e=$(id);if(prevRO[id]!==undefined&&prevRO[id]!==key){e.classList.remove("flash");void e.offsetWidth;e.classList.add("flash");setTimeout(()=>e.classList.remove("flash"),600)}prevRO[id]=key}
+function stepBoxes(p,r){
+ $("ro1").innerHTML=`<span class="n">${per(p.L/p.I)}</span>of other money followed each $1 of catalytic money.`+(opts.countLeverage?"":` <i>(Left out of the answer in the analyst settings below.)</i>`);
+ flash("ro1",p.L/p.I);
+ const yrs=opts.horizon>0?Math.min(opts.horizon,r.avgStay):r.avgStay;
+ $("ro2").innerHTML=`<span class="n">${per(r.perDollar.V+p.A/p.I)}</span>of value for families and the public per $1 of catalytic money.
+  <div class="row"><span>Families' stability: ${comma(p.H)} households × ${money(p.B)} a year × about ${yrs.toFixed(1)} years housed${opts.discount?` (discounted at ${opts.discount}%)`:""}</span><b>${money(r.V)} · ${per(r.perDollar.V)}</b></div>
+  <div class="row"><span>Public costs avoided</span><b>${money(p.A)} · ${per(p.A/p.I)}</b></div>`;
+ flash("ro2",r.V+p.A);
+}
 // step 3's live readout: what share of the value these picks keep
 let lastKeep=null;
 function keepBox(p,r){
@@ -412,7 +431,7 @@ function render(skip){
  ["C","E","D"].forEach(k=>{$("s"+k).value=p[k];if(skip!==$("n"+k))$("n"+k).value=+p[k].toFixed(2)});
  $("lv1").textContent=per(r.srp);$("lv2").textContent=`· keeps ${Math.round(r.P*100)}% of ${per(r.raw)} · federal risk: ${risk(p.F).name.toLowerCase()}`;
  $("hz").value=String(opts.horizon);$("dr").value=opts.discount;$("dro").textContent=opts.discount+"%";$("lv").checked=opts.countLeverage;
- keepBox(p,r);stressBox(p);answer(p,r);drawStack(p,r);drawCompare(p,r);analyst(p,r);toHash();
+ stepBoxes(p,r);keepBox(p,r);stressBox(p);answer(p,r);drawStack(p,r);drawCompare(p,r);analyst(p,r);toHash();
 }
 if(!fromHash())load(PRESETS[0]);
 // the floating answer shows while the reader is in the steps, and hides once the full answer is on screen
