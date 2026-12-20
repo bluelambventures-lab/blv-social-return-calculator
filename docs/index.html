@@ -59,6 +59,21 @@ section.block{padding-block:18px}
 .lv i{font-style:normal;font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums;margin-top:auto}
 .lv[aria-pressed=true]{background:var(--pick);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .levq{margin-bottom:18px}
+.keep{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:4px 0 20px}
+.keep .pct{grid-row:span 2;font:600 44px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;transition:color .3s}
+.keep .pct.flash{color:var(--accent)}
+.keep .meter{height:12px;border-radius:6px;background:var(--grid);overflow:hidden}
+.keep .meter i{display:block;height:100%;border-radius:6px;background:var(--accent);transition:width .45s ease}
+.keep p{margin:0;font-size:14px}
+.keep .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft)}
+#live{position:fixed;left:50%;bottom:14px;transform:translate(-50%,0);z-index:8;display:flex;align-items:center;gap:14px;background:var(--navy);color:var(--cream);border-radius:999px;padding:10px 12px 10px 22px;box-shadow:0 10px 30px rgba(24,70,120,.35);font-size:15px;transition:opacity .25s,transform .25s;max-width:calc(100% - 24px)}
+#live b{font:600 22px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+#live a{color:var(--navy);background:var(--cream);border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap}
+#live.hide{opacity:0;transform:translate(-50%,20px);pointer-events:none}
+@media(max-width:560px){#live{font-size:13px;gap:8px;padding:8px 8px 8px 14px}#live b{font-size:18px}#live .lk{display:none}}
+.sl{grid-template-columns:22px 1fr 64px}
+.sl input[type=number]{width:100%;font:600 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;text-align:right}
+.keep .chips b{color:var(--ink);font-variant-numeric:tabular-nums}
 .range{display:grid;grid-template-columns:1fr 54px;gap:10px;align-items:center}
 .range input{width:100%;accent-color:var(--accent)}
 .range output{text-align:right;font-weight:600}
@@ -115,7 +130,7 @@ footer .disc{flex-basis:100%;font-size:12px;opacity:.8;margin:0}
  <div class="kick">California Housing Ecosystem Report 2026 · Social Return on Power</div>
  <h1>How much lasting good does each dollar do?</h1>
  <p>Housing lenders usually report how much other money each grant dollar attracts. That says nothing about whether families stay housed, or whether residents have a say. This calculator adds those in and gives one plain answer: <b>the lasting value created for every $1 of catalytic money</b>, adjusted for how the program is run.</p>
- <p class="note">Takes about two minutes. Start from an example, then change anything. Examples are <span class="synth">SYNTHETIC / ILLUSTRATIVE DATA</span>, not real organizations. Nothing you type leaves your browser.</p>
+ <p class="note">Takes about two minutes. Start from an example, then type your own numbers or pick different cards: the answer updates as you go. Examples are <span class="synth">SYNTHETIC / ILLUSTRATIVE DATA</span>, not real organizations. Nothing you type leaves your browser.</p>
 </section>
 
 <section class="wrap block">
@@ -147,12 +162,13 @@ footer .disc{flex-basis:100%;font-size:12px;opacity:.8;margin:0}
   <div class="levq"><div class="ql">How flexible is the money?</div><div class="levels" data-k="C" role="group" aria-label="Flexible capital"></div></div>
   <div class="levq"><div class="ql">How much say do residents have?</div><div class="levels" data-k="E" role="group" aria-label="Community engagement"></div></div>
   <div class="levq"><div class="ql">How is the program's data kept and shared?</div><div class="levels" data-k="D" role="group" aria-label="Sectoral data"></div></div>
-  <div class="q" style="margin:0"><label for="F">How much of the money would stop if federal funding paused?</label><p class="help">A stability check reported beside the result. Lower is more resilient.</p><div class="range"><input id="F" type="range" min="0" max="100" step="5"><output id="Fo" for="F"></output></div></div>
+  <div class="keep" aria-live="polite"><div class="pct" id="kp"></div><p id="kt"></p><div class="meter" aria-hidden="true"><i id="km"></i></div><div class="chips" id="kc"></div></div>
+  <div class="q" style="margin:0"><label for="F">How much of the money would stop if federal funding paused?</label><p class="help">A stability check reported beside the result. Lower is more resilient.</p><div class="range" style="grid-template-columns:1fr 84px"><input id="F" type="range" min="0" max="100" step="5" aria-label="Federal dependence, slider"><div class="money"><input id="Fn" inputmode="numeric" aria-label="Federal dependence, typed"><span>%</span></div></div></div>
  </div>
 </section>
 
 <section class="wrap block">
- <div class="panel answer" aria-live="polite">
+ <div class="panel answer" id="answer" aria-live="polite">
   <div class="kick">The answer</div>
   <p class="big" id="big"></p>
   <p class="why" id="why"></p>
@@ -187,10 +203,10 @@ footer .disc{flex-basis:100%;font-size:12px;opacity:.8;margin:0}
     <div class="ctl"><label for="dr">Discount rate on future benefits</label><div class="range"><input id="dr" type="range" min="0" max="8" step="0.5"><output id="dro" for="dr"></output></div><small>The report uses 0%. Try 3% for a social discount rate or 5–7% for a market view.</small></div>
     <div class="ctl"><label class="chk"><input type="checkbox" id="lv"> <span>Count other money brought in (L) as part of the return<small>On in the report, which builds on the CDFI leverage lens. Turn it off to see only the value created for households and the public.</small></span></label></div>
     <div class="ctl"><label>Exact lever scores (0 to 1)</label>
-     <div class="sl"><b>C</b><input id="sC" type="range" min="0" max="1" step="0.05" aria-label="Flexible capital score"><output id="oC"></output></div>
-     <div class="sl"><b>E</b><input id="sE" type="range" min="0" max="1" step="0.05" aria-label="Community engagement score"><output id="oE"></output></div>
-     <div class="sl"><b>D</b><input id="sD" type="range" min="0" max="1" step="0.05" aria-label="Sectoral data score"><output id="oD"></output></div>
-     <small>The picks in step 3 set these to 0.2, 0.4, 0.6, 0.8 or 1.0. Fine-tune them here.</small></div>
+     <div class="sl"><b>C</b><input id="sC" type="range" min="0" max="1" step="0.05" aria-label="Flexible capital score"><input id="nC" type="number" min="0" max="1" step="0.01" aria-label="Flexible capital score, typed"></div>
+     <div class="sl"><b>E</b><input id="sE" type="range" min="0" max="1" step="0.05" aria-label="Community engagement score"><input id="nE" type="number" min="0" max="1" step="0.01" aria-label="Community engagement score, typed"></div>
+     <div class="sl"><b>D</b><input id="sD" type="range" min="0" max="1" step="0.05" aria-label="Sectoral data score"><input id="nD" type="number" min="0" max="1" step="0.01" aria-label="Sectoral data score, typed"></div>
+     <small>The picks in step 3 set these to 0.2, 0.4, 0.6, 0.8 or 1.0. Drag or type an exact score here.</small></div>
    </div>
   </div>
  </div>
@@ -217,6 +233,7 @@ footer .disc{flex-basis:100%;font-size:12px;opacity:.8;margin:0}
 <footer><div class="wrap"><img src="assets/blv-lamb-64-light.png" alt="Blue Lamb Ventures lamb logo"><strong>Blue Lamb Ventures</strong><span>Powered by Blue Lamb Ventures | Technology • Capital • Community</span>
  <p class="disc">Illustrative tool by Blue Lamb Ventures. Example programs are [SYNTHETIC / ILLUSTRATIVE DATA]; data aggregated/anonymized to protect client privacy. Metric from the California Housing Ecosystem Report 2026, chapter 5.</p></div></footer>
 <div id="tip" role="tooltip"></div>
+<div id="live" aria-live="polite"><span>Your answer: <b id="lv1"></b> per $1</span><span class="lk" id="lv2"></span><a href="#answer">See why ↓</a></div>
 
 <script src="srp.js"></script>
 <script>
@@ -251,7 +268,9 @@ document.querySelectorAll(".money input").forEach(inp=>{const k=inp.dataset.k;
  inp.addEventListener("input",()=>{const v=parseFloat(inp.value.replace(/[^0-9.]/g,""));if(!isNaN(v)){state[k]=Math.max(v,k==="I"?1:k==="X"?0.5:0);if(k==="X")state[k]=Math.min(state[k],100);active=null;render(inp)}});
  inp.addEventListener("blur",()=>fill())});
 $("F").addEventListener("input",()=>{state.F=+$("F").value;active=null;render()});
-["C","E","D"].forEach(k=>$("s"+k).addEventListener("input",()=>{state[k]=+$("s"+k).value;active=null;render()}));
+$("Fn").addEventListener("input",()=>{const v=parseFloat($("Fn").value.replace(/[^0-9.]/g,""));if(!isNaN(v)){state.F=Math.min(100,Math.max(0,v));active=null;render($("Fn"))}});
+["C","E","D"].forEach(k=>{$("s"+k).addEventListener("input",()=>{state[k]=+$("s"+k).value;active=null;render()});
+ $("n"+k).addEventListener("input",()=>{const v=parseFloat($("n"+k).value);if(!isNaN(v)){state[k]=Math.min(1,Math.max(0,v));active=null;render($("n"+k))}})});
 $("hz").addEventListener("change",()=>{opts.horizon=+$("hz").value;render()});
 $("dr").addEventListener("input",()=>{opts.discount=+$("dr").value;render()});
 $("lv").addEventListener("change",()=>{opts.countLeverage=$("lv").checked;render()});
@@ -357,17 +376,32 @@ function drawTornado(p){
   hover(g,`<b>${d.name}</b><br>Down ${d.step}: SRP ${x1(d.lo)}<br>Up ${d.step}: SRP ${x1(d.hi)}`)});
 }
 
+// step 3's live readout: what share of the value these picks keep
+let lastKeep=null;
+function keepBox(p,r){
+ const k=Math.round(r.P*100),kp=$("kp");
+ kp.textContent=k+"%";$("km").style.width=k+"%";
+ $("kt").innerHTML=`<b>of the value is kept</b> with these picks: ${per(r.raw)} becomes <b>${per(r.srp)}</b> per $1.`;
+ $("kc").innerHTML=["C","E","D"].map(l=>`<span>${LEVELS[l].name[0].toUpperCase()+LEVELS[l].name.slice(1)}: <b>${p[l].toFixed(2)}</b></span>`).join("")+`<span>Combined: ∛(${p.C.toFixed(2)} × ${p.E.toFixed(2)} × ${p.D.toFixed(2)}) = <b>${r.P.toFixed(2)}</b></span>`;
+ if(lastKeep!==null&&lastKeep!==k){kp.classList.remove("flash");void kp.offsetWidth;kp.classList.add("flash");setTimeout(()=>kp.classList.remove("flash"),600)}
+ lastKeep=k;
+}
 // ---------- render ----------
 function render(skip){
  const p=state,r=SRP.calc(p,opts);
  document.querySelectorAll(".ex").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===active));
  document.querySelectorAll(".levels").forEach(g=>{const v=p[g.dataset.k],best=LV.reduce((bi,l,i)=>Math.abs(l-v)<Math.abs(LV[bi]-v)-1e-9?i:bi,0);g.querySelectorAll(".lv").forEach((b,i)=>b.setAttribute("aria-pressed",i===best))});
- $("F").value=p.F;$("Fo").textContent=p.F+"%";
- ["C","E","D"].forEach(k=>{$("s"+k).value=p[k];$("o"+k).textContent=p[k].toFixed(2)});
+ $("F").value=p.F;if(skip!==$("Fn"))$("Fn").value=p.F;
+ ["C","E","D"].forEach(k=>{$("s"+k).value=p[k];if(skip!==$("n"+k))$("n"+k).value=+p[k].toFixed(2)});
+ $("lv1").textContent=per(r.srp);$("lv2").textContent=`· keeps ${Math.round(r.P*100)}% of ${per(r.raw)}`;
  $("hz").value=String(opts.horizon);$("dr").value=opts.discount;$("dro").textContent=opts.discount+"%";$("lv").checked=opts.countLeverage;
- answer(p,r);drawStack(p,r);drawCompare(p,r);analyst(p,r);toHash();
+ keepBox(p,r);answer(p,r);drawStack(p,r);drawCompare(p,r);analyst(p,r);toHash();
 }
 if(!fromHash())load(PRESETS[0]);
+// the floating answer shows while the reader is in the steps, and hides once the full answer is on screen
+const live=$("live");let inAnswer=false,pastTop=false;
+new IntersectionObserver(es=>{for(const e of es)inAnswer=e.isIntersecting;live.classList.toggle("hide",inAnswer||!pastTop)},{threshold:.25}).observe($("answer"));
+new IntersectionObserver(es=>{for(const e of es)pastTop=!e.isIntersecting;live.classList.toggle("hide",inAnswer||!pastTop)}).observe(document.querySelector(".hero"));
 let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>render(),120)}).observe($("stack"));
 }
 </script>
